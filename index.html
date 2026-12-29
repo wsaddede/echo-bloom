@@ -1,0 +1,5050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Echo Bloom — Bioluminescent Rhythm Garden</title>
+<style>
+  :root {
+    --bg-deep: #040711;
+    --glass: rgba(10, 16, 34, 0.76);
+    --glass-border: rgba(148, 210, 255, 0.2);
+    --text-main: #eef6ff;
+    --text-muted: #93aac8;
+    --c0: #4ef2d2;
+    --c1: #b87cff;
+    --c2: #ff6fa5;
+    --c3: #ffd166;
+    --perfect: #66ffe0;
+    --great: #92b8ff;
+    --good: #ffd166;
+    --miss: #ff5d7a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    touch-action: none;
+  }
+
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  /* Global Audio & Pause Bar */
+  .audio-bar {
+    position: fixed;
+    top: 14px;
+    right: 16px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(8, 13, 28, 0.78);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .icon-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--text-main);
+    border-radius: 999px;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: background 0.18s, border-color 0.18s, transform 0.12s;
+  }
+
+  .icon-btn:hover {
+    background: rgba(78, 242, 210, 0.16);
+    border-color: rgba(78, 242, 210, 0.5);
+  }
+
+  .icon-btn:active {
+    transform: scale(0.95);
+  }
+
+  .icon-btn.muted {
+    color: var(--miss);
+    border-color: rgba(255, 93, 122, 0.45);
+  }
+
+  .vol-slider {
+    width: 74px;
+    height: 4px;
+    accent-color: var(--c0);
+    cursor: pointer;
+  }
+
+  /* Gameplay HUD */
+  #hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    pointer-events: none;
+    padding: 12px 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  #hud.visible {
+    opacity: 1;
+  }
+
+  .hud-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-right: 288px;
+  }
+
+  .hud-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 150px;
+  }
+
+  .hud-title-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .hud-track {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-shadow: 0 0 12px rgba(78, 242, 210, 0.35);
+  }
+
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .badge-section {
+    color: var(--c0);
+    border-color: rgba(78, 242, 210, 0.4);
+    background: rgba(78, 242, 210, 0.12);
+  }
+
+  .progress-wrap {
+    width: 190px;
+    max-width: 42vw;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--c0), var(--c1), var(--c2), var(--c3));
+    transition: width 0.08s linear;
+  }
+
+  /* Stem Bloom Indicator */
+  .stem-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .stem-pill {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(12, 18, 36, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(180, 200, 225, 0.42);
+    transition: all 0.28s ease;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .stem-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.45;
+  }
+
+  .stem-pill.active {
+    color: #fff;
+    border-color: var(--stem-color, var(--c0));
+    background: rgba(20, 32, 60, 0.85);
+    box-shadow: 0 0 14px var(--stem-glow, rgba(78, 242, 210, 0.35));
+  }
+
+  .stem-pill.active .stem-dot {
+    background: var(--stem-color, var(--c0));
+    opacity: 1;
+    box-shadow: 0 0 8px var(--stem-color, var(--c0));
+  }
+
+  .hud-stats {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    text-align: right;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .stat-block .stat-val {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+
+  .stat-block .stat-lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+  }
+
+  /* Overlay Screens */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 58px 16px 18px;
+    background: radial-gradient(circle at 50% 35%, rgba(12, 22, 48, 0.45), rgba(4, 7, 17, 0.86));
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 1;
+    transition: opacity 0.28s ease;
+    overflow-y: auto;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .panel {
+    width: 100%;
+    max-width: 790px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 22px;
+    padding: 24px 26px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .brand {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .brand-kicker {
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--c0);
+    margin-bottom: 5px;
+    font-weight: 700;
+  }
+
+  .brand h1 {
+    font-size: clamp(30px, 4.8vw, 46px);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    background: linear-gradient(120deg, #ffffff 10%, #4ef2d2 42%, #b87cff 72%, #ffd166 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    line-height: 1.08;
+  }
+
+  .brand-sub {
+    margin-top: 7px;
+    font-size: 13px;
+    color: var(--text-muted);
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.42;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .track-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 11px;
+    margin-bottom: 15px;
+  }
+
+  .track-card {
+    position: relative;
+    text-align: left;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 15px;
+    padding: 13px;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: transform 0.18s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .track-card:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.065);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+
+  .track-card.selected {
+    background: rgba(78, 242, 210, 0.09);
+    border-color: var(--accent, var(--c0));
+    box-shadow: 0 0 22px rgba(78, 242, 210, 0.18);
+  }
+
+  .track-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .track-name {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .track-bpm {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent, var(--c0));
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    white-space: nowrap;
+  }
+
+  .track-meta {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.35;
+  }
+
+  .track-best {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: #c9dbf2;
+  }
+
+  .rank-chip {
+    font-weight: 800;
+    font-size: 12px;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .rank-S { color: #66ffe0; background: rgba(102, 255, 224, 0.16); }
+  .rank-A { color: #b87cff; background: rgba(184, 124, 255, 0.18); }
+  .rank-B { color: #ffd166; background: rgba(255, 209, 102, 0.16); }
+  .rank-C { color: #ff8aa8; background: rgba(255, 138, 168, 0.16); }
+
+  .diff-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .diff-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 9px 11px;
+    color: var(--text-main);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s;
+  }
+
+  .diff-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .diff-btn.selected {
+    border-color: var(--c0);
+    background: rgba(78, 242, 210, 0.14);
+    box-shadow: 0 0 18px rgba(78, 242, 210, 0.18);
+  }
+
+  .diff-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .diff-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Calibration Box */
+  .calib-box {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .calib-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .calib-title {
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-main);
+    font-size: 11px;
+  }
+
+  .calib-val {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--c0);
+    min-width: 64px;
+    text-align: right;
+  }
+
+  .calib-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .calib-slider {
+    flex: 1;
+    height: 4px;
+    accent-color: var(--c0);
+    cursor: pointer;
+  }
+
+  .calib-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .mini-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--text-main);
+    border-radius: 7px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .mini-btn:hover {
+    background: rgba(78, 242, 210, 0.2);
+  }
+
+  .cta-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .btn-primary {
+    border: none;
+    border-radius: 999px;
+    padding: 12px 36px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #05101c;
+    background: linear-gradient(120deg, var(--c0), #9beeff 52%, var(--c3));
+    cursor: pointer;
+    box-shadow: 0 8px 30px rgba(78, 242, 210, 0.34);
+    transition: transform 0.15s, box-shadow 0.2s, filter 0.2s;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 36px rgba(78, 242, 210, 0.48);
+    filter: brightness(1.06);
+  }
+
+  .btn-primary:active {
+    transform: scale(0.97);
+  }
+
+  .btn-secondary {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    padding: 11px 24px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.06);
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(255, 255, 255, 0.36);
+  }
+
+  .controls-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  kbd {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    margin: 0 1px;
+  }
+
+  /* Countdown */
+  #countdownOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+
+  #countdownOverlay.visible {
+    opacity: 1;
+  }
+
+  #countdownText {
+    font-size: clamp(54px, 11vw, 96px);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    background: linear-gradient(135deg, #ffffff, var(--c0), var(--c1));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 28px rgba(78, 242, 210, 0.55));
+    transform: scale(1);
+    transition: transform 0.14s ease-out;
+  }
+
+  #countdownSub {
+    margin-top: 6px;
+    font-size: 13px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* Pause Modal */
+  .modal-compact {
+    max-width: 440px;
+    text-align: center;
+  }
+
+  .modal-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .modal-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  .stack-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Results Modal */
+  .results-panel {
+    max-width: 560px;
+  }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .rank-orb {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 42px;
+    font-weight: 900;
+    flex-shrink: 0;
+    border: 2px solid currentColor;
+    box-shadow: 0 0 30px currentColor;
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .new-best-pill {
+    display: inline-block;
+    margin-top: 5px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #06131d;
+    background: linear-gradient(90deg, var(--c0), var(--c3));
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .res-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+
+  .res-card-lbl {
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .res-card-val {
+    font-size: 23px;
+    font-weight: 800;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .judge-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .judge-box {
+    text-align: center;
+    padding: 10px 6px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .judge-box strong {
+    display: block;
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .judge-box span {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .j-perf { color: var(--perfect); }
+  .j-great { color: var(--great); }
+  .j-good { color: var(--good); }
+  .j-miss { color: var(--miss); }
+
+  @media (max-width: 720px) {
+    .panel {
+      padding: 16px 14px;
+      border-radius: 18px;
+    }
+    .track-grid {
+      grid-template-columns: 1fr;
+    }
+    .hud-row {
+      padding-right: 0;
+      padding-top: 38px;
+    }
+    .audio-bar {
+      top: 8px;
+      right: 10px;
+      padding: 4px 8px;
+    }
+    .vol-slider {
+      width: 56px;
+    }
+    .stat-block .stat-val {
+      font-size: 16px;
+    }
+    .stem-pill {
+      padding: 3px 7px;
+      font-size: 9px;
+    }
+  }
+  /* Timing Diagnostics, One-Click Calibration & Garden Showcase Controls */
+  .timing-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(148, 210, 255, 0.14);
+    font-size: 12px;
+  }
+
+  .timing-metrics {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .timing-metrics strong {
+    color: var(--c0);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timing-sub {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .apply-offset-btn {
+    background: rgba(78, 242, 210, 0.14);
+    border: 1px solid rgba(78, 242, 210, 0.5);
+    color: var(--c0);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.16s, transform 0.12s;
+  }
+
+  .apply-offset-btn:hover:not(:disabled) {
+    background: rgba(78, 242, 210, 0.26);
+  }
+
+  .apply-offset-btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .apply-offset-btn:disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+
+  .res-tools-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .btn-ghost {
+    border: 1px solid rgba(148, 210, 255, 0.28);
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #d8ecff;
+    background: rgba(14, 24, 52, 0.55);
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--c0);
+    color: #ffffff;
+    background: rgba(78, 242, 210, 0.16);
+  }
+
+  #backToResultsBtn {
+    position: fixed;
+    right: 20px;
+    bottom: 22px;
+    z-index: 45;
+    display: none;
+    border: 1px solid rgba(78, 242, 210, 0.55);
+    border-radius: 999px;
+    padding: 11px 22px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-main);
+    background: rgba(8, 15, 34, 0.84);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 18px rgba(78, 242, 210, 0.22);
+    cursor: pointer;
+    transition: transform 0.14s, background 0.18s;
+  }
+
+  #backToResultsBtn:hover {
+    background: rgba(78, 242, 210, 0.22);
+    transform: translateY(-2px);
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- Always-accessible Audio & Pause Controls -->
+<div class="audio-bar" id="audioBar">
+  <button class="icon-btn" id="pauseBtn" title="Pause (Esc / P)" style="display:none;">PAUSE</button>
+  <button class="icon-btn" id="muteBtn" title="Toggle Mute (M)">SOUND</button>
+  <input type="range" class="vol-slider" id="volumeSlider" min="0" max="100" value="80" aria-label="Master Volume" />
+</div>
+
+<!-- In-game HUD -->
+<div id="hud">
+  <div class="hud-row">
+    <div class="hud-left">
+      <div class="hud-title-line">
+        <span class="hud-track" id="hudTrackName">Moonlit Dew</span>
+        <span class="badge" id="hudDiffBadge">NORMAL</span>
+        <span class="badge badge-section" id="hudSectionBadge">INTRO</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+    <div class="hud-stats">
+      <div class="stat-block">
+        <div class="stat-val" id="hudScore">000000</div>
+        <div class="stat-lbl">Score</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-val" id="hudAcc">100.0%</div>
+        <div class="stat-lbl">Accuracy</div>
+      </div>
+    </div>
+  </div>
+  <div class="stem-bar" id="stemBar">
+    <div class="stem-pill active" data-layer="1" style="--stem-color:#4ef2d2; --stem-glow:rgba(78,242,210,0.45)"><span class="stem-dot"></span>DRUMS</div>
+    <div class="stem-pill" data-layer="2" style="--stem-color:#68b5ff; --stem-glow:rgba(104,181,255,0.45)"><span class="stem-dot"></span>BASS</div>
+    <div class="stem-pill" data-layer="3" style="--stem-color:#b87cff; --stem-glow:rgba(184,124,255,0.45)"><span class="stem-dot"></span>CHORDS</div>
+    <div class="stem-pill" data-layer="4" style="--stem-color:#ff6fa5; --stem-glow:rgba(255,111,165,0.45)"><span class="stem-dot"></span>MELODY</div>
+    <div class="stem-pill" data-layer="5" style="--stem-color:#ffd166; --stem-glow:rgba(255,209,102,0.55)"><span class="stem-dot"></span>AURA</div>
+  </div>
+</div>
+
+<!-- Countdown Overlay -->
+<div id="countdownOverlay">
+  <div id="countdownText">4</div>
+  <div id="countdownSub">FEEL THE BEAT</div>
+</div>
+
+<!-- Start Menu Overlay -->
+<div class="overlay" id="menuOverlay">
+  <div class="panel">
+    <div class="brand">
+      <div class="brand-kicker">Bioluminescent Rhythm Garden</div>
+      <h1>ECHO BLOOM</h1>
+      <p class="brand-sub">Every note locks to an audible beat, hook, or fill. Catch the pulse to bloom glowing flowers and awaken all five musical layers—miss, and the garden fades.</p>
+    </div>
+
+    <div class="section-label">Select Track</div>
+    <div class="track-grid" id="trackGrid"></div>
+
+    <div class="section-label">Select Difficulty</div>
+    <div class="diff-row" id="diffRow">
+      <button class="diff-btn" data-diff="easy">
+        <div class="diff-title">Easy</div>
+        <div class="diff-desc">Strong beats • 4-beat lead-in</div>
+      </button>
+      <button class="diff-btn selected" data-diff="normal">
+        <div class="diff-title">Normal</div>
+        <div class="diff-desc">Full melody hook • 4-beat lead-in</div>
+      </button>
+      <button class="diff-btn" data-diff="hard">
+        <div class="diff-title">Hard</div>
+        <div class="diff-desc">Melody + bass &amp; fills • 3-beat lead-in</div>
+      </button>
+    </div>
+
+    <div class="calib-box">
+      <div class="calib-head">
+        <span class="calib-title">Audio Calibration Offset</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="calib-val" id="menuOffsetVal">0 ms</span>
+          <button class="mini-btn" id="menuOffsetReset" type="button">Reset</button>
+        </div>
+      </div>
+      <div class="calib-controls">
+        <input type="range" class="calib-slider" id="menuOffsetSlider" min="-200" max="200" step="5" value="0" aria-label="Audio Calibration Offset" />
+      </div>
+      <div class="calib-hint">
+        <span>-200ms (Notes earlier)</span>
+        <span>Raise +ms if audio lags (e.g. Bluetooth)</span>
+        <span>+200ms (Notes later)</span>
+      </div>
+    </div>
+
+    <div class="cta-row">
+      <button class="btn-primary" id="startBtn">Enter the Garden</button>
+    </div>
+
+    <div class="controls-hint">
+      <span>Play: <kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> or Tap / Click Lanes</span>
+      <span>Pause: <kbd>P</kbd> / <kbd>ESC</kbd></span>
+      <span>Mute: <kbd>M</kbd></span>
+    </div>
+  </div>
+</div>
+
+<!-- Pause Overlay -->
+<div class="overlay hidden" id="pauseOverlay">
+  <div class="panel modal-compact">
+    <div class="modal-title">Paused</div>
+    <div class="modal-sub" id="pauseTrackInfo">Moonlit Dew • Normal</div>
+
+    <div class="calib-box" style="text-align:left; margin-bottom:18px;">
+      <div class="calib-head">
+        <span class="calib-title">Audio Offset</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="calib-val" id="pauseOffsetVal">0 ms</span>
+          <button class="mini-btn" id="pauseOffsetReset" type="button">0ms</button>
+        </div>
+      </div>
+      <div class="calib-controls">
+        <input type="range" class="calib-slider" id="pauseOffsetSlider" min="-200" max="200" step="5" value="0" aria-label="Pause Audio Offset" />
+      </div>
+    </div>
+
+    <div class="stack-btns">
+      <button class="btn-primary" id="resumeBtn">Resume</button>
+      <button class="btn-secondary" id="restartFromPauseBtn">Restart Track</button>
+      <button class="btn-secondary" id="menuFromPauseBtn">Return to Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Results Overlay -->
+<div class="overlay hidden" id="resultsOverlay">
+  <div class="panel results-panel">
+    <div class="results-header">
+      <div>
+        <div class="section-label" id="resTrackMeta" style="margin-bottom:4px;">Moonlit Dew • Normal</div>
+        <div style="font-size:24px; font-weight:800;" id="resHeadline">Garden Awakened</div>
+        <div class="new-best-pill" id="resNewBest" style="display:none;">New Personal Best</div>
+      </div>
+      <div class="rank-orb rank-S" id="resRankOrb">S</div>
+    </div>
+
+    <div class="results-grid">
+      <div class="res-card">
+        <div class="res-card-lbl">Final Score</div>
+        <div class="res-card-val" id="resScore">0</div>
+      </div>
+      <div class="res-card">
+        <div class="res-card-lbl">Accuracy</div>
+        <div class="res-card-val" id="resAcc">100.0%</div>
+      </div>
+      <div class="res-card">
+        <div class="res-card-lbl">Max Combo</div>
+        <div class="res-card-val" id="resCombo">0</div>
+      </div>
+      <div class="res-card">
+        <div class="res-card-lbl">Flowers Bloomed</div>
+        <div class="res-card-val" id="resBlooms">0</div>
+      </div>
+    </div>
+
+    <div class="judge-grid">
+      <div class="judge-box j-perf"><strong id="resPerfect">0</strong><span>Perfect</span></div>
+      <div class="judge-box j-great"><strong id="resGreat">0</strong><span>Great</span></div>
+      <div class="judge-box j-good"><strong id="resGood">0</strong><span>Good</span></div>
+      <div class="judge-box j-miss"><strong id="resMiss">0</strong><span>Miss</span></div>
+    </div>
+
+    <div class="timing-bar" id="resTimingBar">
+      <div class="timing-metrics">
+        <span>Avg Timing: <strong id="resAvgTiming">0 ms (On Beat)</strong></span>
+        <span class="timing-sub" id="resEarlyLate">Early 0 • Late 0</span>
+      </div>
+      <button class="apply-offset-btn" id="applyOffsetBtn" type="button" style="display:none;">Apply Offset</button>
+    </div>
+
+    <div class="res-tools-row">
+      <button class="btn-ghost" id="admireBtn" type="button">Admire Garden</button>
+      <button class="btn-ghost" id="savePngBtn" type="button">Save Garden PNG</button>
+    </div>
+
+    <div class="cta-row" style="margin-bottom:0;">
+      <button class="btn-primary" id="replayBtn">Play Again</button>
+      <button class="btn-secondary" id="backMenuBtn">Track Select</button>
+    </div>
+  </div>
+</div>
+
+<button id="backToResultsBtn" type="button">Back to Results</button>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+   * 1. CONSTANTS, MUSICAL DIFFICULTIES & CATCHY STRUCTURED COMPOSITIONS
+   * ========================================================================= */
+  const LANE_COLORS = ['#4ef2d2', '#b87cff', '#ff6fa5', '#ffd166'];
+  const LANE_KEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
+  const LANE_LABELS = ['D', 'F', 'J', 'K'];
+  const STEM_NAMES = ['WILTING', 'DRUMS', 'BASS', 'CHORDS', 'MELODY', 'AURA'];
+
+  // Beat-locked approach speed & musical, groove-friendly judgment windows:
+  // scrollBeats locks fall speed strictly to BPM so players can count 1-2-3-4 visually.
+  // missAfter extends slightly past Good so late taps aren't cut off prematurely.
+  const DIFFICULTIES = {
+    easy: {
+      id: 'easy',
+      label: 'Easy',
+      perfect: 0.088,
+      great: 0.148,
+      good: 0.210,
+      missAfter: 0.245,
+      scrollBeats: 4
+    },
+    normal: {
+      id: 'normal',
+      label: 'Normal',
+      perfect: 0.072,
+      great: 0.125,
+      good: 0.180,
+      missAfter: 0.215,
+      scrollBeats: 4
+    },
+    hard: {
+      id: 'hard',
+      label: 'Hard',
+      perfect: 0.056,
+      great: 0.102,
+      good: 0.152,
+      missAfter: 0.185,
+      scrollBeats: 3
+    }
+  };
+
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  // Compact helper: convert [step, midi] pairs into a 16-step bassline array
+  function mkBass(pairs) {
+    const arr = new Array(16).fill(0);
+    for (let i = 0; i < pairs.length; i++) arr[pairs[i][0]] = pairs[i][1];
+    return arr;
+  }
+
+  // Compact helper: build a bar chord object with melodic bassline & chord rhythm
+  function mkHarm(chord, arp, bassPairs, chordSteps) {
+    return { chord, arp, bassLine: mkBass(bassPairs), chordSteps: chordSteps || [0] };
+  }
+
+  // Shared helper: transpose a 16-step melody bar by semitones (0 = rest)
+  function trMel(bar, semi) {
+    return bar.map(n => (n > 0 ? n + semi : 0));
+  }
+
+  /* -------------------------------------------------------------------------
+   * TRACK 1: Moonlit Nocturne (82 BPM, Lyrical Piano & Strings, F Major)
+   * Singing long-short ballad phrasing + steady 8th acoustic pulse + borrowed Bbm7
+   * ------------------------------------------------------------------------- */
+  const T1_INTRO_CHORDS = [
+    mkHarm([53, 57, 60, 64, 67], [65, 69, 72, 76, 79], [[0,41],[8,48],[12,45]], [0]),        // Fmaj9
+    mkHarm([52, 55, 60, 62, 67], [64, 67, 72, 74, 79], [[0,40],[8,43],[12,48]], [0]),        // Cadd9/E
+    mkHarm([50, 57, 60, 64, 65], [62, 65, 69, 72, 76], [[0,38],[8,45],[12,41]], [0]),        // Dm9
+    mkHarm([53, 58, 60, 62, 67], [65, 67, 70, 72, 74], [[0,46],[8,48],[12,43]], [0, 8])      // Bbmaj7 -> C9sus4
+  ];
+  const T1_BUILD_CHORDS = [
+    mkHarm([53, 57, 60, 64, 67], [65, 69, 72, 76, 79], [[0,41],[6,45],[8,48],[14,45]], [0, 8]), // Fmaj9
+    mkHarm([52, 55, 60, 62, 67], [64, 67, 72, 74, 79], [[0,40],[6,43],[8,48],[14,43]], [0, 8]), // Cadd9/E
+    mkHarm([50, 57, 60, 64, 65], [62, 65, 69, 72, 76], [[0,38],[6,41],[8,45],[14,43]], [0, 8]), // Dm9
+    mkHarm([52, 55, 57, 60, 64], [64, 67, 69, 72, 76], [[0,45],[6,48],[8,52],[14,48]], [0, 8]), // Am7
+    mkHarm([53, 57, 58, 62, 65], [65, 69, 70, 74, 77], [[0,46],[6,50],[8,53],[14,50]], [0, 8]), // Bbmaj7
+    mkHarm([53, 57, 60, 64, 65], [65, 69, 72, 76, 81], [[0,45],[6,48],[8,53],[14,48]], [0, 8]), // Fmaj7/A
+    mkHarm([50, 53, 55, 58, 62], [62, 65, 67, 70, 74], [[0,43],[6,46],[8,50],[14,46]], [0, 8]), // Gm9
+    mkHarm([52, 55, 58, 60, 62], [64, 67, 70, 74, 77], [[0,48],[6,46],[8,43],[12,48]], [0, 8])  // C13
+  ];
+  const T1_CLIMAX_CHORDS = [
+    mkHarm([53, 57, 58, 62, 65], [65, 69, 70, 74, 77], [[0,46],[6,50],[8,53],[12,50],[14,48]], [0, 8]), // Bbmaj7
+    mkHarm([52, 55, 58, 62, 64], [64, 67, 70, 74, 79], [[0,48],[6,52],[8,55],[12,52],[14,48]], [0, 8]), // C9
+    mkHarm([52, 55, 60, 64, 67], [64, 67, 72, 76, 79], [[0,45],[6,48],[8,52],[12,48],[14,45]], [0, 8]), // Am7
+    mkHarm([50, 57, 60, 64, 65], [65, 69, 72, 76, 81], [[0,38],[6,45],[8,50],[12,48],[14,45]], [0, 8]), // Dm9
+    mkHarm([50, 53, 55, 58, 62], [62, 65, 67, 70, 74], [[0,43],[6,46],[8,50],[12,46],[14,43]], [0, 8]), // Gm9
+    mkHarm([52, 55, 58, 62, 64], [64, 67, 70, 74, 77], [[0,48],[6,52],[8,55],[12,50],[14,48]], [0, 8]), // C13
+    mkHarm([53, 57, 60, 64, 67], [65, 69, 72, 76, 81], [[0,41],[6,45],[8,48],[12,53],[14,48]], [0, 8]), // Fmaj9
+    mkHarm([53, 57, 60, 63, 65], [65, 69, 72, 75, 77], [[0,41],[6,45],[8,48],[12,45],[14,43]], [0, 8]), // F7 (V/IV)
+    mkHarm([53, 57, 58, 62, 65], [65, 69, 70, 74, 77], [[0,46],[6,50],[8,53],[12,50],[14,48]], [0, 8]), // Bbmaj7
+    mkHarm([53, 56, 58, 61, 65], [65, 68, 70, 73, 77], [[0,46],[6,49],[8,53],[12,49],[14,46]], [0, 8]), // Bbm7 (borrowed iv!)
+    mkHarm([53, 57, 60, 64, 67], [65, 69, 72, 76, 79], [[0,45],[6,48],[8,53],[12,48],[14,45]], [0, 8]), // Fmaj9/A
+    mkHarm([52, 55, 58, 62, 64], [64, 67, 70, 74, 76], [[0,43],[6,48],[8,48],[12,43]], [0, 8])          // Gm/C -> C9
+  ];
+  const T1_OUTRO_CHORDS = [
+    mkHarm([53, 57, 60, 64, 67], [65, 69, 72, 76, 79], [[0,41],[8,48]], [0]), // Fmaj9
+    mkHarm([53, 56, 58, 61, 65], [65, 68, 70, 73, 77], [[0,46],[8,49]], [0]), // Bbm7 sigh
+    mkHarm([53, 57, 60, 64, 67], [65, 69, 72, 76, 79], [[0,41],[8,45]], [0]), // Fmaj9
+    mkHarm([53, 57, 60, 64, 67], [65, 69, 72, 76, 81], [[0,41]], [0])         // Fmaj9 home
+  ];
+
+  /* -------------------------------------------------------------------------
+   * TRACK 2: Velvet Brass (108 BPM, Retro Jazz-Funk, G Dorian / G Minor)
+   * Tight syncopated funk pocket + Slap/Pop bass + punchy staccato Brass calls
+   * ------------------------------------------------------------------------- */
+  const T2_INTRO_CHORDS = [
+    mkHarm([55, 58, 62, 65, 69], [67, 70, 74, 77, 81], [[0,43],[3,43],[6,46],[8,48],[10,55],[14,50]], [0, 6, 10]), // Gm9
+    mkHarm([52, 58, 62, 64, 69], [67, 70, 74, 76, 81], [[0,48],[3,48],[6,46],[8,48],[10,52],[14,50]], [0, 6, 10]), // C13
+    mkHarm([55, 58, 62, 65, 69], [67, 70, 74, 77, 81], [[0,43],[3,43],[6,46],[8,48],[10,55],[14,53]], [0, 6, 10]), // Gm9
+    mkHarm([54, 60, 65, 69, 72], [66, 69, 72, 77, 81], [[0,50],[4,48],[6,46],[8,45],[12,50],[14,42]], [0, 6, 12])  // D7#9
+  ];
+  const T2_BUILD_CHORDS = [
+    mkHarm([55, 58, 62, 65, 69], [67, 70, 74, 77, 81], [[0,43],[3,43],[6,46],[8,48],[10,55],[14,50]], [0, 6, 10, 14]), // Gm9
+    mkHarm([52, 58, 62, 64, 69], [67, 70, 74, 76, 81], [[0,48],[3,48],[6,50],[8,52],[10,55],[14,52]], [0, 6, 10, 14]), // C13
+    mkHarm([55, 58, 62, 65, 67], [67, 70, 74, 77, 79], [[0,51],[3,51],[6,50],[8,48],[10,46],[14,48]], [0, 6, 10]),     // Ebmaj9
+    mkHarm([54, 60, 65, 69, 72], [66, 69, 72, 77, 81], [[0,50],[3,50],[6,48],[8,46],[10,45],[14,42]], [0, 6, 12]),     // D7#9
+    mkHarm([55, 58, 62, 65, 69], [67, 70, 74, 77, 81], [[0,43],[3,43],[6,46],[8,48],[10,55],[14,53]], [0, 6, 10, 14]), // Gm9
+    mkHarm([52, 58, 62, 64, 69], [67, 70, 74, 76, 81], [[0,48],[3,48],[6,46],[8,48],[10,52],[14,50]], [0, 6, 10, 14]), // C13
+    mkHarm([55, 60, 63, 67, 69], [67, 69, 72, 75, 79], [[0,45],[3,45],[6,48],[8,51],[10,50],[14,48]], [0, 6, 10]),     // Am7b5 (ii)
+    mkHarm([54, 60, 65, 69, 72], [66, 69, 72, 77, 81], [[0,50],[4,45],[8,48],[10,50],[12,53],[14,50]], [0, 6, 10, 12]) // D7#9 (V)
+  ];
+  const T2_CLIMAX_CHORDS = [
+    mkHarm([55, 58, 62, 63, 67], [67, 70, 74, 75, 79], [[0,48],[2,60],[4,48],[6,51],[8,53],[10,55],[14,53]], [0, 6, 10, 14]), // Cm9
+    mkHarm([57, 63, 67, 69, 74], [69, 72, 75, 79, 84], [[0,53],[2,53],[6,51],[8,50],[10,48],[14,45]], [0, 6, 10, 14]),        // F13
+    mkHarm([53, 57, 60, 62, 65], [65, 69, 72, 74, 77], [[0,46],[2,58],[6,48],[8,50],[10,53],[14,50]], [0, 6, 10]),            // Bbmaj9
+    mkHarm([55, 58, 62, 65, 67], [67, 70, 74, 77, 79], [[0,51],[2,51],[6,50],[8,48],[10,46],[14,45]], [0, 6, 10]),            // Ebmaj9
+    mkHarm([55, 60, 63, 67, 69], [67, 69, 72, 75, 79], [[0,45],[3,45],[6,48],[8,51],[10,50],[14,48]], [0, 6, 10]),            // Am7b5
+    mkHarm([54, 60, 65, 69, 72], [66, 69, 72, 77, 81], [[0,50],[3,50],[6,48],[8,46],[10,45],[14,50]], [0, 6, 12]),            // D7#9
+    mkHarm([55, 58, 62, 65, 69], [67, 70, 74, 77, 81], [[0,43],[2,55],[6,46],[8,48],[10,50],[14,48]], [0, 6, 10, 14]),        // Gm9
+    mkHarm([53, 59, 62, 65, 70], [67, 71, 74, 77, 82], [[0,43],[4,46],[6,47],[8,50],[10,53],[14,50]], [0, 6, 10])             // G7#9 (V/iv)
+  ];
+
+  /* -------------------------------------------------------------------------
+   * TRACK 3: Solstice Ascent (132 BPM, Electronic Anthem Epic, A Minor -> C Minor)
+   * Four-on-the-floor kick + 3+3+2 euphoric hook + +3 semitone key modulation
+   * ------------------------------------------------------------------------- */
+  const T3_INTRO_CHORDS = [
+    mkHarm([57, 60, 64, 67], [69, 72, 76, 79, 81], [[0,45],[8,45]], [0]),         // Am/A
+    mkHarm([53, 57, 60, 64], [65, 69, 72, 76, 81], [[0,45],[8,45]], [0]),         // Fmaj7/A
+    mkHarm([55, 59, 62, 67], [67, 71, 74, 79, 83], [[0,45],[8,45]], [0]),         // G/A
+    mkHarm([52, 55, 59, 64], [64, 67, 71, 76, 79], [[0,45],[8,43],[12,40]], [0])  // Em/A
+  ];
+  const T3_BUILD_CHORDS = [
+    mkHarm([57, 60, 64, 69], [69, 72, 76, 81, 84], [[0,45],[2,45],[4,45],[6,45],[8,45],[10,45],[12,45],[14,45]], [0, 8]),     // Am
+    mkHarm([55, 59, 62, 67], [67, 71, 74, 79, 83], [[0,47],[2,47],[4,47],[6,47],[8,47],[10,47],[12,47],[14,47]], [0, 8]),     // G/B
+    mkHarm([55, 60, 64, 67], [67, 72, 76, 79, 84], [[0,48],[2,48],[4,48],[6,48],[8,48],[10,48],[12,48],[14,48]], [0, 8]),     // C
+    mkHarm([50, 57, 60, 65], [65, 69, 72, 77, 81], [[0,50],[2,50],[4,50],[6,50],[8,50],[10,48],[12,47],[14,45]], [0, 8]),     // Dm7 walk
+    mkHarm([53, 57, 60, 64], [65, 69, 72, 76, 81], [[0,41],[2,41],[4,41],[6,41],[8,41],[10,41],[12,41],[14,41]], [0, 8]),     // Fmaj7
+    mkHarm([52, 55, 60, 64], [67, 72, 76, 79, 84], [[0,40],[2,40],[4,40],[6,40],[8,40],[10,40],[12,40],[14,40]], [0, 8]),     // C/E
+    mkHarm([50, 57, 60, 65], [62, 65, 69, 72, 77], [[0,38],[2,38],[4,38],[6,38],[8,38],[10,38],[12,38],[14,38]], [0, 8]),     // Dm7
+    mkHarm([52, 56, 59, 64], [64, 68, 71, 76, 80], [[0,40],[2,40],[4,40],[6,40],[8,40],[10,44],[12,47],[14,40]], [0, 6, 12])  // E7
+  ];
+  const T3_CLIMAX_CHORDS = [
+    // Bars 0-7 (A Minor Anthem)
+    mkHarm([57, 60, 64, 67], [69, 72, 76, 79, 81], [[0,45],[2,57],[4,45],[6,57],[8,45],[10,57],[12,45],[14,48]], [0, 4, 8, 12]),
+    mkHarm([53, 57, 60, 64], [65, 69, 72, 76, 81], [[0,41],[2,53],[4,41],[6,53],[8,41],[10,53],[12,41],[14,45]], [0, 4, 8, 12]),
+    mkHarm([55, 60, 64, 67], [67, 72, 76, 79, 84], [[0,48],[2,60],[4,48],[6,60],[8,48],[10,60],[12,48],[14,47]], [0, 4, 8, 12]),
+    mkHarm([55, 59, 62, 67], [67, 71, 74, 79, 83], [[0,43],[2,55],[4,43],[6,55],[8,43],[10,55],[12,43],[14,40]], [0, 4, 8, 12]),
+    mkHarm([50, 57, 60, 64], [65, 69, 72, 76, 81], [[0,38],[2,50],[4,38],[6,50],[8,38],[10,50],[12,38],[14,41]], [0, 4, 8, 12]),
+    mkHarm([57, 60, 64, 69], [69, 72, 76, 81, 84], [[0,45],[2,57],[4,45],[6,57],[8,45],[10,57],[12,45],[14,43]], [0, 4, 8, 12]),
+    mkHarm([53, 57, 60, 64], [65, 69, 72, 76, 81], [[0,41],[2,53],[4,41],[6,53],[8,41],[10,53],[12,41],[14,43]], [0, 4, 8, 12]),
+    mkHarm([55, 59, 62, 65], [67, 71, 74, 77, 83], [[0,43],[2,43],[4,47],[6,47],[8,50],[10,50],[12,55],[14,43]], [0, 4, 8, 12]), // G7 pivot
+    // Bars 8-15 (C Minor Modulation +3 semitones!)
+    mkHarm([60, 63, 67, 70], [72, 75, 79, 82, 84], [[0,48],[2,60],[4,48],[6,60],[8,48],[10,60],[12,48],[14,51]], [0, 4, 8, 12]),
+    mkHarm([56, 60, 63, 67], [68, 72, 75, 79, 84], [[0,44],[2,56],[4,44],[6,56],[8,44],[10,56],[12,44],[14,48]], [0, 4, 8, 12]),
+    mkHarm([58, 63, 67, 70], [70, 75, 79, 82, 87], [[0,51],[2,63],[4,51],[6,63],[8,51],[10,63],[12,51],[14,50]], [0, 4, 8, 12]),
+    mkHarm([58, 62, 65, 70], [70, 74, 77, 82, 86], [[0,46],[2,58],[4,46],[6,58],[8,46],[10,58],[12,46],[14,43]], [0, 4, 8, 12]),
+    mkHarm([53, 60, 63, 67], [68, 72, 75, 79, 84], [[0,41],[2,53],[4,41],[6,53],[8,41],[10,53],[12,41],[14,44]], [0, 4, 8, 12]),
+    mkHarm([60, 63, 67, 72], [72, 75, 79, 84, 87], [[0,48],[2,60],[4,48],[6,60],[8,48],[10,60],[12,48],[14,46]], [0, 4, 8, 12]),
+    mkHarm([56, 60, 63, 67], [68, 72, 75, 79, 84], [[0,44],[2,56],[4,44],[6,56],[8,44],[10,56],[12,44],[14,46]], [0, 4, 8, 12]),
+    mkHarm([58, 62, 65, 70], [70, 74, 77, 82, 86], [[0,46],[2,58],[4,46],[6,58],[8,46],[10,50],[12,53],[14,46]], [0, 4, 8, 12]),
+    // Bars 16-19 (Bridge Return to A Minor)
+    mkHarm([60, 63, 67, 70], [72, 75, 79, 82, 84], [[0,48],[4,48],[8,48],[12,46]], [0, 8]),
+    mkHarm([56, 60, 63, 67], [68, 72, 75, 79, 84], [[0,44],[4,44],[8,44],[12,43]], [0, 8]),
+    mkHarm([53, 57, 60, 64], [65, 69, 72, 76, 81], [[0,41],[4,41],[8,41],[12,40]], [0, 8]),
+    mkHarm([52, 56, 59, 64], [64, 68, 71, 76, 80], [[0,40],[2,40],[4,44],[6,44],[8,47],[10,47],[12,52],[14,40]], [0, 6, 12])
+  ];
+  const T3_OUTRO_CHORDS = [
+    mkHarm([57, 60, 64, 67], [69, 72, 76, 79, 81], [[0,45],[8,52]], [0]),
+    mkHarm([53, 57, 60, 64], [65, 69, 72, 76, 81], [[0,41],[8,48]], [0]),
+    mkHarm([50, 57, 60, 64], [62, 65, 69, 72, 76], [[0,38],[8,45]], [0]),
+    mkHarm([52, 56, 59, 64], [64, 68, 71, 76, 80], [[0,40],[8,47]], [0])
+  ];
+
+  // Track 3 Anthem Hook (3+3+2 euphoric pulse, modulates cleanly +3 semitones!)
+  const T3_CLIMAX_AM = [
+    [81,0,0,81, 84,0,83,0, 81,0,79,0, 76,0,79,0],
+    [77,0,0,77, 81,0,79,0, 77,0,76,0, 72,0,0,0],
+    [76,0,0,79, 84,0,86,0, 84,0,83,0, 79,0,76,0],
+    [79,0,0,83, 86,0,83,0, 79,0,0,81, 79,0,0,0],
+    [86,0,0,84, 81,0,77,0, 74,0,77,0, 81,0,84,0],
+    [81,0,0,76, 79,0,81,0, 84,0,83,0, 81,0,76,0],
+    [77,0,0,81, 84,0,81,0, 77,0,76,0, 72,0,76,0],
+    [79,0,83,0, 86,0,83,0, 79,0,83,0, 86,0,0,0]
+  ];
+
+  const TRACKS = [
+    {
+      id: 'moonlit-dew',
+      title: 'Moonlit Nocturne',
+      bpm: 82,
+      mode: 'F Maj / D Min',
+      mood: 'Lyrical Piano & Strings',
+      accent: '#4ef2d2',
+      skyHue: 192,
+      bars: 28,
+      pitchRange: [69, 86],
+      kitStyle: 'acoustic',
+      bassStyle: 'warm',
+      chordStyle: 'strings',
+      progression: T1_INTRO_CHORDS,
+      sections: [
+        { name: 'INTRO',  startBar: 0,  endBar: 4,  energy: 0.48, leadType: 'piano', doubleVoice: null,      reverb: 0.54, delay: 0.22, shaker: 0.0,  ghost: false, cowbell: false, arpDiv: 4, chords: T1_INTRO_CHORDS },
+        { name: 'BUILD',  startBar: 4,  endBar: 12, energy: 0.76, leadType: 'piano', doubleVoice: 'strings', reverb: 0.48, delay: 0.20, shaker: 0.32, ghost: false, cowbell: false, arpDiv: 2, chords: T1_BUILD_CHORDS },
+        // Piano stays primary lead in Climax (crisp attack!) while Strings double warmly underneath
+        { name: 'CLIMAX', startBar: 12, endBar: 24, energy: 1.00, leadType: 'piano', doubleVoice: 'strings', reverb: 0.58, delay: 0.26, shaker: 0.42, ghost: false, cowbell: false, arpDiv: 2, chords: T1_CLIMAX_CHORDS },
+        { name: 'OUTRO',  startBar: 24, endBar: 28, energy: 0.48, leadType: 'piano', doubleVoice: null,      reverb: 0.62, delay: 0.26, shaker: 0.0,  ghost: false, cowbell: false, arpDiv: 4, chords: T1_OUTRO_CHORDS }
+      ],
+      melodyThemes: {
+        INTRO: [
+          [72,0,74,0, 77,0,0,0, 81,0,0,0, 79,0,77,0],
+          [79,0,0,0, 76,0,72,0, 76,0,0,0, 0,0,0,0],
+          [74,0,77,0, 81,0,0,0, 84,0,0,0, 82,0,81,0],
+          [81,0,0,0, 79,0,77,0, 79,0,0,0, 0,0,0,0]
+        ],
+        BUILD: [
+          [72,0,74,0, 77,0,81,0, 79,0,0,0, 77,0,74,0],
+          [76,0,0,0, 79,0,81,0, 76,0,0,0, 72,0,0,0],
+          [74,0,77,0, 81,0,84,0, 81,0,0,0, 79,0,77,0],
+          [79,0,0,0, 76,0,72,0, 79,0,0,0, 76,0,0,0],
+          [74,0,77,0, 82,0,0,0, 81,0,79,0, 77,0,74,0],
+          [77,0,81,0, 84,0,0,0, 81,0,79,0, 77,0,0,0],
+          [74,0,77,0, 79,0,0,0, 77,0,74,0, 70,0,74,0],
+          [76,0,79,0, 82,0,0,0, 81,0,79,0, 0,0,0,0]
+        ],
+        CLIMAX: [
+          // Soaring long-short singing ballad chorus (completely distinct from Track 2 staccato funk!)
+          [86,0,0,0, 84,0,81,0, 77,0,0,0, 79,0,81,0],
+          [79,0,0,0, 76,0,72,0, 79,0,0,0, 0,0,0,0],
+          [84,0,0,0, 81,0,79,0, 76,0,0,0, 77,0,79,0],
+          [81,0,0,0, 77,0,74,0, 77,0,0,0, 0,0,0,0],
+          [79,0,0,0, 77,0,74,0, 70,0,0,0, 74,0,77,0],
+          [79,0,0,0, 81,0,82,0, 81,0,0,0, 79,0,0,0],
+          [81,0,0,0, 84,0,86,0, 84,0,0,0, 81,0,77,0],
+          [81,0,0,0, 79,0,77,0, 75,0,0,0, 77,0,81,0],
+          // Heartfelt peak with borrowed Bbm7 minor-iv sigh (Ab5 - G5 - F5 - Db5)
+          [86,0,0,0, 84,0,82,0, 81,0,0,0, 77,0,81,0],
+          [80,0,0,0, 79,0,77,0, 73,0,0,0, 77,0,79,0],
+          [81,0,0,0, 84,0,81,0, 79,0,0,0, 77,0,74,0],
+          [79,0,0,0, 77,0,76,0, 77,0,0,0, 0,0,0,0]
+        ],
+        OUTRO: [
+          [72,0,74,0, 77,0,0,0, 81,0,0,0, 79,0,77,0],
+          [80,0,0,0, 79,0,77,0, 73,0,0,0, 72,0,0,0],
+          [74,0,77,0, 81,0,0,0, 79,0,0,0, 76,0,74,0],
+          [72,0,0,0, 77,0,0,0, 77,0,0,0, 0,0,0,0]
+        ]
+      },
+      // Clear steady 8th pulse + unmistakable beats 1-2-3-4 (snare >= 0.85 locks chart beat anchors!)
+      drums: {
+        INTRO:  { kick: [0.85,0,0,0, 0,0,0,0, 0.78,0,0,0, 0,0,0,0], snare: [0,0,0,0, 0.86,0,0,0, 0,0,0,0, 0.88,0,0,0], hat: [0.38,0,0.28,0, 0.42,0,0.28,0, 0.38,0,0.28,0, 0.44,0,0.30,0], rimOnly: true },
+        BUILD:  { kick: [0.94,0,0,0, 0,0,0,0, 0.88,0,0.68,0, 0,0,0,0], snare: [0,0,0,0, 0.88,0,0,0, 0,0,0,0, 0.90,0,0,0], hat: [0.46,0,0.34,0, 0.52,0,0.36,0, 0.46,0,0.34,0, 0.54,0,0.38,0], rimOnly: false },
+        CLIMAX: { kick: [1.0,0,0,0, 0,0,0.65,0, 0.96,0,0.78,0, 0,0,0,0], snare: [0,0,0,0, 0.94,0,0,0, 0,0,0,0, 0.98,0,0,0], hat: [0.52,0,0.38,0, 0.58,0,0.42,0, 0.52,0,0.38,0, 0.62,0,0.44,0], rimOnly: false },
+        OUTRO:  { kick: [0.82,0,0,0, 0,0,0,0, 0.76,0,0,0, 0,0,0,0], snare: [0,0,0,0, 0.85,0,0,0, 0,0,0,0, 0.86,0,0,0], hat: [0.34,0,0.24,0, 0.38,0,0.24,0, 0.34,0,0.24,0, 0.40,0,0.26,0], rimOnly: true }
+      },
+      fillPattern: { toBuild: [8,10,12,14], toClimax: [8,10,12,13,14,15], toOutro: [8,10,12,14] }
+    },
+    {
+      id: 'velvet-canopy',
+      title: 'Velvet Brass',
+      bpm: 108,
+      mode: 'G Dorian Jazz-Funk',
+      mood: 'Slap Bass, Rhodes & Brass',
+      accent: '#b87cff',
+      skyHue: 274,
+      bars: 36,
+      pitchRange: [66, 84],
+      kitStyle: 'funk',
+      bassStyle: 'slap',
+      chordStyle: 'rhodes',
+      progression: T2_INTRO_CHORDS,
+      sections: [
+        { name: 'INTRO',  startBar: 0,  endBar: 4,  energy: 0.62, leadType: 'rhodes', doubleVoice: null,   reverb: 0.16, delay: 0.10, shaker: 0.78, ghost: true,  cowbell: false, arpDiv: 4, chords: T2_INTRO_CHORDS },
+        { name: 'BUILD',  startBar: 4,  endBar: 12, energy: 0.84, leadType: 'clav',   doubleVoice: null,   reverb: 0.18, delay: 0.14, shaker: 0.92, ghost: true,  cowbell: true,  arpDiv: 2, chords: T2_BUILD_CHORDS },
+        { name: 'CLIMAX', startBar: 12, endBar: 28, energy: 1.00, leadType: 'brass',  doubleVoice: 'clav', reverb: 0.24, delay: 0.16, shaker: 1.00, ghost: true,  cowbell: true,  arpDiv: 2, chords: T2_CLIMAX_CHORDS },
+        { name: 'OUTRO',  startBar: 28, endBar: 36, energy: 0.60, leadType: 'rhodes', doubleVoice: null,   reverb: 0.26, delay: 0.18, shaker: 0.60, ghost: true,  cowbell: false, arpDiv: 4, chords: T2_INTRO_CHORDS }
+      ],
+      melodyThemes: {
+        INTRO: [
+          [74,0,0,77, 79,0,77,0, 74,0,70,0, 74,0,0,0],
+          [76,0,0,74, 72,0,70,0, 72,0,74,0, 76,0,0,0],
+          [74,0,0,77, 79,0,82,0, 79,0,77,0, 74,0,0,0],
+          [72,0,70,0, 69,0,67,0, 66,0,69,0, 74,0,0,0]
+        ],
+        BUILD: [
+          [74,0,77,0, 0,0,79,0, 0,0,77,0, 74,0,70,0],
+          [72,0,0,74, 76,0,0,0, 79,0,76,0, 74,0,0,0],
+          [74,0,77,0, 0,0,82,0, 0,0,79,0, 77,0,74,0],
+          [72,0,0,74, 78,0,0,0, 74,0,0,0, 78,0,0,0],
+          [79,0,82,0, 0,0,84,0, 0,0,82,0, 79,0,77,0],
+          [76,0,0,79, 81,0,0,0, 79,0,76,0, 72,0,0,0],
+          [75,0,79,0, 0,0,82,0, 0,0,79,0, 75,0,72,0],
+          [74,0,78,0, 81,0,84,0, 81,0,0,0, 0,0,0,0]
+        ],
+        CLIMAX: [
+          // Staccato Syncopated Funk Brass Call-and-Response (unmistakably funky!)
+          [79,0,82,0, 0,0,84,0, 0,0,82,0, 79,0,75,0],
+          [77,0,0,79, 81,0,0,0, 84,0,81,0, 77,0,0,0],
+          [74,0,77,0, 0,0,81,0, 0,0,79,0, 77,0,74,0],
+          [75,0,0,77, 79,0,0,0, 82,0,79,0, 74,0,0,0],
+          [72,0,75,0, 0,0,79,0, 0,0,77,0, 75,0,72,0],
+          [74,0,0,78, 81,0,0,0, 84,0,81,0, 78,0,0,0],
+          [79,0,0,82, 84,0,82,0, 79,0,77,0, 74,0,70,0],
+          [74,0,77,0, 0,0,79,0, 83,0,0,0, 82,0,79,0]
+        ],
+        OUTRO: [
+          [74,0,0,77, 79,0,77,0, 74,0,70,0, 74,0,0,0],
+          [76,0,0,74, 72,0,70,0, 72,0,74,0, 76,0,0,0],
+          [74,0,0,77, 79,0,82,0, 79,0,77,0, 74,0,0,0],
+          [70,0,0,69, 67,0,0,0, 67,0,0,0, 0,0,0,0]
+        ]
+      },
+      drums: {
+        INTRO:  { kick: [1,0,0,0, 0,0,0.68,0, 0.92,0,0.78,0, 0,0,0,0], snare: [0,0,0,0, 0.92,0,0,0.28, 0,0,0,0, 0.96,0,0,0.26], hat: [0.65,0.26,0.75,0.24, 0.58,0.24,0.76,0.3, 0.65,0.26,0.75,0.24, 0.58,0.24,0.84,0.28], rimOnly: false },
+        BUILD:  { kick: [1,0,0,0.65, 0,0,0.76,0, 1,0,0.86,0, 0,0,0.65,0], snare: [0,0,0,0, 1,0,0,0.34, 0,0,0,0.26, 1,0,0,0.34], hat: [0.7,0.3,0.82,0.28, 0.64,0.28,0.84,0.32, 0.7,0.3,0.82,0.28, 0.64,0.28,0.9,0.34], rimOnly: false },
+        CLIMAX: { kick: [1,0,0,0.72, 0.85,0,0.78,0, 1,0,0.88,0, 0.85,0,0.72,0], snare: [0,0,0,0, 1,0,0,0.36, 0,0,0,0.3, 1,0,0,0.36], hat: [0.72,0.32,0.88,0.32, 0.7,0.32,0.9,0.36, 0.72,0.32,0.88,0.32, 0.7,0.32,0.95,0.38], rimOnly: false },
+        OUTRO:  { kick: [0.9,0,0,0, 0,0,0.62,0, 0.85,0,0.68,0, 0,0,0,0], snare: [0,0,0,0, 0.86,0,0,0.24, 0,0,0,0, 0.88,0,0,0], hat: [0.55,0.22,0.68,0.2, 0.52,0.2,0.7,0.22, 0.55,0.22,0.68,0.2, 0.52,0.2,0.72,0.22], rimOnly: false }
+      },
+      fillPattern: { toBuild: [8,10,12,14], toClimax: [8,10,11,12,14,15], toOutro: [8,10,12,14] }
+    },
+    {
+      id: 'solstice-ascent',
+      title: 'Solstice Ascent',
+      bpm: 132,
+      mode: 'A Min -> C Min',
+      mood: 'Electronic Synth Epic',
+      accent: '#ff6fa5',
+      skyHue: 328,
+      bars: 44,
+      pitchRange: [72, 89],
+      kitStyle: 'edm',
+      bassStyle: 'drive',
+      chordStyle: 'pump',
+      progression: T3_INTRO_CHORDS,
+      sections: [
+        { name: 'INTRO',  startBar: 0,  endBar: 4,  energy: 0.50, leadType: 'bell',       doubleVoice: null,      reverb: 0.50, delay: 0.36, shaker: 0.0,  ghost: false, cowbell: false, arpDiv: 2, chords: T3_INTRO_CHORDS },
+        { name: 'BUILD',  startBar: 4,  endBar: 12, energy: 0.82, leadType: 'synthpluck', doubleVoice: null,      reverb: 0.34, delay: 0.28, shaker: 0.55, ghost: false, cowbell: false, arpDiv: 1, chords: T3_BUILD_CHORDS },
+        { name: 'CLIMAX', startBar: 12, endBar: 32, energy: 1.00, leadType: 'supersaw',   doubleVoice: null,      reverb: 0.44, delay: 0.34, shaker: 0.72, ghost: false, cowbell: false, arpDiv: 1, chords: T3_CLIMAX_CHORDS },
+        { name: 'OUTRO',  startBar: 32, endBar: 44, energy: 0.50, leadType: 'bell',       doubleVoice: 'strings', reverb: 0.58, delay: 0.42, shaker: 0.0,  ghost: false, cowbell: false, arpDiv: 2, chords: T3_OUTRO_CHORDS }
+      ],
+      melodyThemes: {
+        INTRO: [
+          [76,0,0,79, 81,0,0,0, 84,0,0,83, 79,0,0,0],
+          [81,0,0,79, 77,0,0,0, 76,0,0,72, 76,0,0,0],
+          [76,0,0,79, 83,0,0,0, 86,0,0,83, 79,0,0,0],
+          [76,0,0,74, 76,0,0,0, 72,0,0,0, 0,0,0,0]
+        ],
+        BUILD: [
+          [76,0,81,0, 84,0,0,83, 81,0,76,0, 79,0,0,0],
+          [79,0,83,0, 86,0,0,84, 83,0,79,0, 74,0,0,0],
+          [76,0,79,0, 84,0,0,83, 81,0,79,0, 76,0,0,0],
+          [77,0,81,0, 86,0,0,84, 81,0,77,0, 74,0,0,0],
+          [77,0,81,0, 84,0,81,0, 77,0,76,0, 72,0,0,0],
+          [76,0,79,0, 84,0,83,0, 79,0,76,0, 72,0,0,0],
+          [74,0,77,0, 81,0,84,0, 81,0,77,0, 74,0,0,0],
+          [76,0,80,0, 83,0,86,0, 83,0,80,0, 76,0,0,0]
+        ],
+        CLIMAX: [
+          ...T3_CLIMAX_AM,
+          ...T3_CLIMAX_AM.map(b => trMel(b, 3)),
+          [84,0,0,82, 79,0,75,0, 79,0,0,82, 84,0,0,0],
+          [84,0,0,82, 79,0,75,0, 79,0,0,77, 75,0,0,0],
+          [81,0,0,79, 77,0,76,0, 77,0,0,79, 81,0,0,0],
+          [80,0,83,0, 86,0,83,0, 80,0,76,0, 0,0,0,0]
+        ],
+        OUTRO: [
+          [81,0,0,0, 84,0,0,0, 83,0,0,0, 79,0,0,0],
+          [81,0,0,0, 77,0,0,0, 76,0,0,0, 72,0,0,0],
+          [74,0,0,0, 77,0,0,0, 81,0,0,0, 77,0,0,0],
+          [76,0,0,0, 80,0,0,0, 76,0,0,0, 0,0,0,0],
+          [76,0,0,79, 81,0,0,0, 84,0,0,83, 79,0,0,0],
+          [81,0,0,0, 77,0,0,0, 76,0,0,0, 72,0,0,0],
+          [74,0,0,0, 77,0,0,0, 81,0,0,0, 76,0,0,0],
+          [76,0,0,0, 74,0,0,0, 69,0,0,0, 0,0,0,0],
+          [76,0,0,0, 81,0,0,0, 84,0,0,0, 81,0,0,0],
+          [77,0,0,0, 76,0,0,0, 72,0,0,0, 69,0,0,0],
+          [74,0,0,0, 72,0,0,0, 76,0,0,0, 74,0,0,0],
+          [72,0,0,0, 71,0,0,0, 69,0,0,0, 0,0,0,0]
+        ]
+      },
+      drums: {
+        INTRO:  { kick: [0.82,0,0,0, 0,0,0,0, 0.82,0,0,0, 0,0,0,0], snare: [0,0,0,0, 0.86,0,0,0, 0,0,0,0, 0.88,0,0,0], hat: [0.32,0,0.52,0, 0.32,0,0.52,0, 0.32,0,0.52,0, 0.32,0,0.56,0], rimOnly: true },
+        BUILD:  { kick: [1,0,0,0, 0.94,0,0,0, 1,0,0,0, 0.94,0,0,0], snare: [0,0,0,0, 0.92,0,0,0, 0,0,0,0, 0.94,0,0,0], hat: [0.38,0.18,0.74,0.18, 0.4,0.18,0.76,0.2, 0.38,0.18,0.74,0.18, 0.4,0.18,0.8,0.22], rimOnly: false },
+        CLIMAX: { kick: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0], snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0.22], hat: [0.42,0.22,0.84,0.24, 0.45,0.22,0.88,0.26, 0.42,0.22,0.84,0.24, 0.45,0.22,0.92,0.28], rimOnly: false },
+        OUTRO:  { kick: [0.80,0,0,0, 0,0,0,0, 0.80,0,0,0, 0,0,0,0], snare: [0,0,0,0, 0.85,0,0,0, 0,0,0,0, 0.86,0,0,0], hat: [0.30,0,0.46,0, 0.30,0,0.46,0, 0.30,0,0.46,0, 0.30,0,0.50,0], rimOnly: true }
+      },
+      fillPattern: { toBuild: [8,10,12,14], toClimax: [8,10,12,13,14,15], toOutro: [8,10,12,14] }
+    }
+  ];
+
+  function getTrackSection(track, bar) {
+    for (let i = 0; i < track.sections.length; i++) {
+      const s = track.sections[i];
+      if (bar >= s.startBar && bar < s.endBar) return s;
+    }
+    return track.sections[track.sections.length - 1];
+  }
+
+  function getBarFillKey(track, bar) {
+    for (let i = 0; i < track.sections.length - 1; i++) {
+      if (bar === track.sections[i].endBar - 1) {
+        const nextName = track.sections[i + 1].name;
+        if (nextName === 'BUILD') return 'toBuild';
+        if (nextName === 'CLIMAX') return 'toClimax';
+        if (nextName === 'OUTRO') return 'toOutro';
+      }
+    }
+    return null;
+  }
+
+  // Single source of truth shared by BOTH AudioEngine._scheduleStep and generateChart!
+  function getBarMusic(track, bar) {
+    const section = getTrackSection(track, bar);
+    const barInSection = bar - section.startBar;
+    const chordObj = section.chords[barInSection % section.chords.length];
+    const themeList = track.melodyThemes[section.name] || track.melodyThemes.BUILD;
+    const melBar = themeList[barInSection % themeList.length];
+    const drumPattern = track.drums[section.name] || track.drums.BUILD;
+    const fillKey = getBarFillKey(track, bar);
+    let fillSteps = fillKey ? track.fillPattern[fillKey] : null;
+
+    if (!fillSteps && track.id === 'solstice-ascent' && section.name === 'CLIMAX' && barInSection === 7) {
+      fillSteps = [10, 12, 13, 14, 15];
+    }
+
+    const isModLift = (track.id === 'solstice-ascent' && section.name === 'CLIMAX' && barInSection >= 8 && barInSection < 16);
+    const leadType = section.leadType;
+    const doubleVoice = isModLift ? 'brass' : section.doubleVoice;
+
+    return { section, barInSection, chordObj, melBar, drumPattern, fillSteps, leadType, doubleVoice };
+  }
+
+  function getTrackDuration(track) {
+    return track.bars * 4 * (60 / track.bpm);
+  }
+
+  function formatDuration(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.round(sec % 60);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  }
+
+
+
+  /* =========================================================================
+   * 2. LOCAL STORAGE (High Scores + Calibration / Audio Settings)
+   * ========================================================================= */
+  const SCORE_STORAGE_KEY = 'echo_bloom_highscores_v2';
+  const SETTINGS_STORAGE_KEY = 'echo_bloom_settings_v1';
+
+  const Storage = {
+    loadScores() {
+      try {
+        const raw = localStorage.getItem(SCORE_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    },
+    getBest(trackId, diffId) {
+      const all = this.loadScores();
+      return all[`${trackId}_${diffId}`] || null;
+    },
+    saveBest(trackId, diffId, record) {
+      const all = this.loadScores();
+      const key = `${trackId}_${diffId}`;
+      const prev = all[key];
+      const isNewBest = !prev || record.score > prev.score;
+      if (isNewBest) {
+        all[key] = record;
+        try {
+          localStorage.setItem(SCORE_STORAGE_KEY, JSON.stringify(all));
+        } catch (e) {}
+      }
+      return isNewBest;
+    },
+    loadSettings() {
+      const defaults = { offsetMs: 0, volume: 80, muted: false };
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return {
+          offsetMs: Number.isFinite(parsed.offsetMs) ? Math.max(-200, Math.min(200, Math.round(parsed.offsetMs))) : 0,
+          volume: Number.isFinite(parsed.volume) ? Math.max(0, Math.min(100, parsed.volume)) : 80,
+          muted: Boolean(parsed.muted)
+        };
+      } catch (e) {
+        return defaults;
+      }
+    },
+    saveSettings(settings) {
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+      } catch (e) {}
+    }
+  };
+
+  /* =========================================================================
+   * 3. DETERMINISTIC MUSICAL-EVENT CHART GENERATOR (100% 1-to-1 Alignment)
+   *    Zero random note sprinkling: every note corresponds to an explicit,
+   *    always-audible musical event (Melody hook, Kick/Snare beat, Bass punch,
+   *    or Transition Drum Fill).
+   * ========================================================================= */
+  function pitchToLane(midi, range) {
+    const minP = range[0];
+    const maxP = range[1];
+    const norm = Math.max(0, Math.min(0.999, (midi - minP) / Math.max(1, maxP - minP)));
+    return Math.floor(norm * 4);
+  }
+
+  function generateChart(track, diff) {
+    const stepDur = (60 / track.bpm) / 4;
+    const notes = [];
+    let noteId = 1;
+    let lastLane = -1;
+    let lastGlobalStep = -99;
+
+    const pushNote = (globalStep, lane, pitch, source, accent = false) => {
+      notes.push({
+        id: noteId++,
+        time: globalStep * stepDur,
+        beat: globalStep / 4,
+        lane,
+        pitch,
+        source,
+        accent,
+        hit: false,
+        missed: false,
+        judgment: null
+      });
+    };
+
+    for (let bar = 0; bar < track.bars; bar++) {
+      const bm = getBarMusic(track, bar);
+      const { section, chordObj, melBar, drumPattern, fillSteps } = bm;
+      const maxStep = (bar === track.bars - 1) ? 9 : 16;
+
+      for (let step = 0; step < maxStep; step++) {
+        const globalStep = bar * 16 + step;
+        const melMidi = melBar[step];
+        const bassMidi = chordObj.bassLine[step];
+        const isQuarterBeat = (step % 4 === 0);
+        const isKick = drumPattern.kick[step] >= 0.7;
+        const isSnare = drumPattern.snare[step] >= 0.85;
+        const isChordHit = chordObj.chordSteps.includes(step);
+        const fillIdx = fillSteps ? fillSteps.indexOf(step) : -1;
+
+        // 1) Audible transition fills
+        if (fillIdx !== -1) {
+          const allowFill =
+            (diff.id === 'hard') ||
+            (diff.id === 'normal' && step % 2 === 0) ||
+            (diff.id === 'easy' && step % 4 === 0);
+          if (allowFill) {
+            const fillLane = fillIdx % 4;
+            pushNote(globalStep, fillLane, chordObj.arp[fillIdx % chordObj.arp.length], 'fill', true);
+            lastLane = fillLane;
+            lastGlobalStep = globalStep;
+            continue;
+          }
+        }
+
+        // 2) EASY: Strictly quarter-note beats locked to melody or strong kick/snare
+        if (diff.id === 'easy') {
+          if (!isQuarterBeat) continue;
+          const hasAudibleAnchor = (melMidi > 0) || isKick || isSnare;
+          if (!hasAudibleAnchor) continue;
+          if ((section.name === 'INTRO' || section.name === 'OUTRO') && melMidi === 0 && step % 8 !== 0) continue;
+
+          let lane = melMidi > 0
+            ? pitchToLane(melMidi, track.pitchRange)
+            : (step === 0 ? 0 : step === 4 ? 2 : step === 8 ? 1 : 3);
+          if (lane === lastLane && step !== 0) lane = (lane + (lane < 2 ? 1 : -1) + 4) % 4;
+          pushNote(globalStep, lane, melMidi > 0 ? melMidi : chordObj.arp[lane], melMidi > 0 ? 'melody' : 'beat', step === 0);
+          lastLane = lane;
+          lastGlobalStep = globalStep;
+          continue;
+        }
+
+        // 3) NORMAL: 100% of melody hook (including syncopated & dotted rhythms) + strong-beat anchors
+        if (diff.id === 'normal') {
+          if (melMidi > 0) {
+            let lane = pitchToLane(melMidi, track.pitchRange);
+            if (lane === lastLane && (globalStep - lastGlobalStep) <= 2) lane = (lane + (lane < 2 ? 1 : -1) + 4) % 4;
+            pushNote(globalStep, lane, melMidi, 'melody', step === 0);
+
+            if (section.name === 'CLIMAX' && step === 0 && isChordHit && bar % 2 === 0) {
+              const partnerLane = lane < 2 ? 3 : 0;
+              pushNote(globalStep, partnerLane, chordObj.chord[0] + 12, 'chord', true);
+            }
+            lastLane = lane;
+            lastGlobalStep = globalStep;
+          } else if (isQuarterBeat && (isKick || isSnare)) {
+            const lane = isSnare ? (lastLane === 2 ? 3 : 2) : (lastLane === 0 ? 1 : 0);
+            pushNote(globalStep, lane, chordObj.arp[lane], 'beat', false);
+            lastLane = lane;
+            lastGlobalStep = globalStep;
+          }
+          continue;
+        }
+
+        // 4) HARD: Every melody note + melodic walking/slap bass accents + syncopated chord hits
+        if (diff.id === 'hard') {
+          if (melMidi > 0) {
+            let lane = pitchToLane(melMidi, track.pitchRange);
+            if (lane === lastLane && (globalStep - lastGlobalStep) <= 2) lane = (lane + (lane < 2 ? 1 : -1) + 4) % 4;
+            pushNote(globalStep, lane, melMidi, 'melody', step === 0);
+
+            const chordDouble = isChordHit && (
+              (section.name === 'CLIMAX' && (step === 0 || step === 6 || step === 12)) ||
+              (section.name === 'BUILD' && step === 0 && bar % 2 === 0)
+            );
+            if (chordDouble) {
+              const partnerLane = lane < 2 ? (lane === 0 ? 2 : 3) : (lane === 3 ? 1 : 0);
+              pushNote(globalStep, partnerLane, chordObj.chord[1] + 12, 'chord', true);
+            }
+            lastLane = lane;
+            lastGlobalStep = globalStep;
+          } else if (isQuarterBeat && (isKick || isSnare)) {
+            const lane = isSnare ? (lastLane === 2 ? 3 : 2) : (lastLane === 0 ? 1 : 0);
+            pushNote(globalStep, lane, chordObj.arp[lane], 'beat', false);
+            lastLane = lane;
+            lastGlobalStep = globalStep;
+          } else if (bassMidi > 0 && (section.name === 'CLIMAX' || section.name === 'BUILD') && (globalStep - lastGlobalStep) >= 2 && (step % 2 === 0 || step === 3)) {
+            const lane = (step === 2 || step === 3 || step === 10) ? 1 : 2;
+            const adj = lane === lastLane ? (lane === 1 ? 0 : 3) : lane;
+            pushNote(globalStep, adj, bassMidi + 24, 'bass', false);
+            lastLane = adj;
+            lastGlobalStep = globalStep;
+          }
+        }
+      }
+    }
+
+    return notes;
+  }
+
+
+  /* =========================================================================
+   * 4. UNIFIED-CLOCK WEBAUDIO SYNTHESIS ENGINE & EXACT LATENCY COMPENSATION
+   * ========================================================================= */
+  class AudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.masterGain = null;
+      this.compressor = null;
+      this.analyser = null;
+      this.freqData = null;
+      this.reverbNode = null;
+      this.reverbSend = null;
+      this.delayNode = null;
+      this.delayFeedback = null;
+      this.delaySend = null;
+      this.noiseBuffer = null;
+
+      this.sessionGain = null;
+      this.bloomFilter = null;
+      this.drumFilter = null;
+      this.buses = {};
+
+      this.volume = 0.8;
+      this.muted = false;
+      this.userOffsetMs = 0;
+      this.currentBloomLayer = 1;
+
+      this.track = null;
+      this.songStartCtxTime = 0;
+      this.nextStepIndex = 0;
+      this.totalSteps = 0;
+      this.stepDur = 0.15;
+      this.isPlaying = false;
+      this.isPaused = false;
+      this.pausedRawTime = 0;
+    }
+    init() {
+      if (this.ctx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx({ latencyHint: 'interactive' });
+
+      // Mastering Tone Shaper: punchy sub warmth + smooth non-fatiguing treble
+      this.masterLowShelf = this.ctx.createBiquadFilter();
+      this.masterLowShelf.type = 'lowshelf';
+      this.masterLowShelf.frequency.value = 95;
+      this.masterLowShelf.gain.value = 2.6;
+
+      this.masterHighShelf = this.ctx.createBiquadFilter();
+      this.masterHighShelf.type = 'highshelf';
+      this.masterHighShelf.frequency.value = 6400;
+      this.masterHighShelf.gain.value = -3.8;
+
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.threshold.value = -14;
+      this.compressor.knee.value = 18;
+      this.compressor.ratio.value = 3.8;
+      this.compressor.attack.value = 0.004;
+      this.compressor.release.value = 0.16;
+
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 256;
+      this.analyser.smoothingTimeConstant = 0.78;
+      this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.muted ? 0 : this.volume;
+
+      this.masterLowShelf.connect(this.masterHighShelf);
+      this.masterHighShelf.connect(this.compressor);
+      this.compressor.connect(this.analyser);
+      this.analyser.connect(this.masterGain);
+      this.masterGain.connect(this.ctx.destination);
+
+      this.reverbNode = this.ctx.createConvolver();
+      this.reverbNode.buffer = this._createReverbImpulse(2.1, 3.0);
+      this.reverbSend = this.ctx.createGain();
+      this.reverbSend.gain.value = 0.34;
+      this.reverbSend.connect(this.reverbNode);
+      this.reverbNode.connect(this.masterLowShelf);
+
+      this.delayNode = this.ctx.createDelay(1.0);
+      this.delayNode.delayTime.value = 0.32;
+      const delayFilter = this.ctx.createBiquadFilter();
+      delayFilter.type = 'lowpass';
+      delayFilter.frequency.value = 2300;
+      this.delayFeedback = this.ctx.createGain();
+      this.delayFeedback.gain.value = 0.28;
+      this.delaySend = this.ctx.createGain();
+      this.delaySend.gain.value = 0.22;
+
+      this.delaySend.connect(this.delayNode);
+      this.delayNode.connect(delayFilter);
+      delayFilter.connect(this.delayFeedback);
+      this.delayFeedback.connect(this.delayNode);
+      delayFilter.connect(this.masterLowShelf);
+
+      const sampleRate = this.ctx.sampleRate;
+      this.noiseBuffer = this.ctx.createBuffer(1, sampleRate * 1.0, sampleRate);
+      const data = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+    }
+
+
+    getAudioBands() {
+      if (!this.analyser || !this.freqData || !this.ctx || this.ctx.state !== 'running') {
+        return { low: 0, mid: 0, high: 0 };
+      }
+      this.analyser.getByteFrequencyData(this.freqData);
+      const data = this.freqData;
+      const len = data.length; // 128 bins
+      let lowSum = 0;
+      let midSum = 0;
+      let highSum = 0;
+      // low: bins 1..9 (~170Hz-1.5kHz bass/kick fundamentals), mid: 10..38, high: 39..96
+      for (let i = 1; i <= 9 && i < len; i++) lowSum += data[i];
+      for (let i = 10; i <= 38 && i < len; i++) midSum += data[i];
+      for (let i = 39; i <= 96 && i < len; i++) highSum += data[i];
+      return {
+        low: Math.min(1, (lowSum / (9 * 255)) * 1.25),
+        mid: Math.min(1, (midSum / (29 * 255)) * 1.45),
+        high: Math.min(1, (highSum / (58 * 255)) * 2.15)
+      };
+    }
+
+    _createReverbImpulse(duration, decay) {
+      const rate = this.ctx.sampleRate;
+      const length = Math.floor(rate * duration);
+      const buffer = this.ctx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const channel = buffer.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < length; i++) {
+          const env = Math.pow(1 - i / length, decay);
+          const white = (Math.random() * 2 - 1) * env;
+          lp = lp * 0.62 + white * 0.38;
+          channel[i] = lp;
+        }
+      }
+      return buffer;
+    }
+
+    async ensureReady() {
+      this.init();
+      if (this.ctx.state === 'suspended') {
+        await this.ctx.resume();
+      }
+    }
+
+    getHardwareLatencySec() {
+      if (!this.ctx) return 0;
+      const base = Number.isFinite(this.ctx.baseLatency) ? this.ctx.baseLatency : 0;
+      const out = Number.isFinite(this.ctx.outputLatency) ? this.ctx.outputLatency : 0;
+      return Math.max(0, Math.min(0.22, base + out));
+    }
+
+    setUserOffsetMs(ms) {
+      this.userOffsetMs = Math.max(-200, Math.min(200, ms));
+    }
+
+    setVolume(val) {
+      this.volume = Math.max(0, Math.min(1, val));
+      if (this.masterGain && this.ctx) {
+        const target = this.muted ? 0 : this.volume;
+        this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.02);
+      }
+    }
+
+    setMuted(muted) {
+      this.muted = muted;
+      if (this.masterGain && this.ctx) {
+        const target = this.muted ? 0 : this.volume;
+        this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.02);
+      }
+    }
+
+    _getBloomCutoff(layer) {
+      const cutoffs = [1600, 3400, 6200, 9800, 14500, 18000];
+      return cutoffs[Math.max(0, Math.min(5, layer))];
+    }
+
+    _setupSessionBuses(bpm) {
+      const now = this.ctx.currentTime;
+      const initSec = (this.track && this.track.sections && this.track.sections[0])
+        ? this.track.sections[0]
+        : { reverb: 0.34, delay: 0.22 };
+      this.reverbSend.gain.cancelScheduledValues(now);
+      this.reverbSend.gain.setValueAtTime(initSec.reverb, now);
+      this.delaySend.gain.cancelScheduledValues(now);
+      this.delaySend.gain.setValueAtTime(initSec.delay, now);
+
+      if (this.sessionGain) {
+        try {
+          this.sessionGain.gain.cancelScheduledValues(now);
+          this.sessionGain.gain.setValueAtTime(0, now);
+          this.sessionGain.disconnect();
+        } catch (e) {}
+      }
+      if (this.bloomFilter) {
+        try { this.bloomFilter.disconnect(); } catch (e) {}
+      }
+      if (this.busFilters) {
+        this.busFilters.forEach(node => { try { node.disconnect(); } catch (e) {} });
+      }
+      this.busFilters = [];
+
+      this.sessionGain = this.ctx.createGain();
+      this.sessionGain.gain.value = 1.0;
+
+      this.bloomFilter = this.ctx.createBiquadFilter();
+      this.bloomFilter.type = 'lowpass';
+      this.bloomFilter.Q.value = 0.65;
+      this.bloomFilter.frequency.setValueAtTime(this._getBloomCutoff(1), now);
+
+      this.sessionGain.connect(this.bloomFilter);
+      this.bloomFilter.connect(this.masterLowShelf);
+
+      const dottedEighth = (60 / bpm) * 0.75;
+      this.delayNode.delayTime.setValueAtTime(Math.min(0.95, dottedEighth), now);
+
+      // Per-bus frequency carving for crystal-clear separation (zero low-mid mud, zero shrill hiss)
+      this.drumFilter = this.ctx.createBiquadFilter();
+      this.drumFilter.type = 'lowpass';
+      this.drumFilter.frequency.value = 13500;
+
+      const bassLP = this.ctx.createBiquadFilter();
+      bassLP.type = 'lowpass';
+      bassLP.frequency.value = (this.track && this.track.bassStyle === 'slap') ? 2900 : 1200;
+
+      const chordHP = this.ctx.createBiquadFilter();
+      chordHP.type = 'highpass';
+      chordHP.frequency.value = 250;
+
+      const chordLP = this.ctx.createBiquadFilter();
+      chordLP.type = 'lowpass';
+      chordLP.frequency.value = 5400;
+
+      const melodyHP = this.ctx.createBiquadFilter();
+      melodyHP.type = 'highpass';
+      melodyHP.frequency.value = 260;
+
+      const melodyLP = this.ctx.createBiquadFilter();
+      melodyLP.type = 'lowpass';
+      melodyLP.frequency.value = 7400;
+
+      const auraHP = this.ctx.createBiquadFilter();
+      auraHP.type = 'highpass';
+      auraHP.frequency.value = 460;
+
+      const auraLP = this.ctx.createBiquadFilter();
+      auraLP.type = 'lowpass';
+      auraLP.frequency.value = 5800;
+
+      this.busFilters.push(this.drumFilter, bassLP, chordHP, chordLP, melodyHP, melodyLP, auraHP, auraLP);
+
+      const drums = this.ctx.createGain();
+      const guide = this.ctx.createGain();
+      const bass = this.ctx.createGain();
+      const chords = this.ctx.createGain();
+      const melody = this.ctx.createGain();
+      const aura = this.ctx.createGain();
+
+      drums.connect(this.drumFilter);
+      this.drumFilter.connect(this.sessionGain);
+
+      guide.connect(melodyHP);
+
+      bass.connect(bassLP);
+      bassLP.connect(this.sessionGain);
+
+      chords.connect(chordHP);
+      chordHP.connect(chordLP);
+      chordLP.connect(this.sessionGain);
+      chordLP.connect(this.reverbSend);
+
+      melody.connect(melodyHP);
+      melodyHP.connect(melodyLP);
+      melodyLP.connect(this.sessionGain);
+      melodyLP.connect(this.reverbSend);
+      melodyLP.connect(this.delaySend);
+
+      aura.connect(auraHP);
+      auraHP.connect(auraLP);
+      auraLP.connect(this.sessionGain);
+      auraLP.connect(this.reverbSend);
+      auraLP.connect(this.delaySend);
+
+      this.buses = { drums, guide, bass, chords, melody, aura };
+      this.setBloomLayer(1, true);
+    }
+
+    setBloomLayer(layer, immediate = false) {
+      this.currentBloomLayer = layer;
+      if (!this.ctx || !this.buses.drums) return;
+      const now = this.ctx.currentTime;
+      const tc = immediate ? 0.005 : 0.18;
+
+      // Signature lead timbre shines clearly from Layer 1 onward; guide acts only as subtle acoustic reinforcement
+      const melodyCurve = [0.16, 0.42, 0.58, 0.76, 0.96, 1.06];
+      const guideCurve  = [0.22, 0.22, 0.15, 0.10, 0.04, 0.0];
+      const clamped = Math.max(0, Math.min(5, layer));
+
+      const drumGain = clamped === 0 ? 0.68 : 1.0;
+      const drumCutoff = clamped === 0 ? 1150 : 13500;
+      const bassGain = clamped >= 2 ? 0.96 : 0.22;
+      const chordGain = clamped >= 3 ? 0.80 : (clamped >= 1 ? 0.22 : 0.08);
+      const melodyGain = melodyCurve[clamped];
+      const guideGain = guideCurve[clamped];
+      const auraGain = clamped >= 5 ? 0.72 : (clamped === 4 ? 0.22 : 0.0);
+
+      this.buses.drums.gain.setTargetAtTime(drumGain, now, tc);
+      this.drumFilter.frequency.setTargetAtTime(drumCutoff, now, tc);
+      this.buses.guide.gain.setTargetAtTime(guideGain, now, tc);
+      this.buses.bass.gain.setTargetAtTime(bassGain, now, tc);
+      this.buses.chords.gain.setTargetAtTime(chordGain, now, tc);
+      this.buses.melody.gain.setTargetAtTime(melodyGain, now, tc);
+      this.buses.aura.gain.setTargetAtTime(auraGain, now, tc);
+
+      if (this.bloomFilter) {
+        this.bloomFilter.frequency.setTargetAtTime(this._getBloomCutoff(clamped), now, immediate ? 0.005 : 0.24);
+      }
+    }
+
+
+    async startTrack(track) {
+      await this.ensureReady();
+      this.track = track;
+      this.stepDur = (60 / track.bpm) / 4;
+      this.totalSteps = track.bars * 16;
+      this.nextStepIndex = 0;
+      this.isPlaying = true;
+      this.isPaused = false;
+      this._setupSessionBuses(track.bpm);
+
+      const beatDur = 60 / track.bpm;
+      const leadIn = beatDur * 4; // Exact 4-beat count-in (4, 3, 2, 1 -> Beat 1!)
+      this.songStartCtxTime = this.ctx.currentTime + leadIn + 0.08;
+
+      // Schedule 4 crystal-clear tempo-locked count-in clicks at beats -4, -3, -2, -1
+      for (let i = 0; i < 4; i++) {
+        const tickTime = this.songStartCtxTime - (4 - i) * beatDur;
+        this._playCountdownTick(tickTime, i === 0);
+      }
+    }
+
+    // Raw AudioContext song clock (used exclusively for feeding future WebAudio nodes ahead of hardware latency)
+    getRawSongTime() {
+      if (!this.ctx || !this.isPlaying) return 0;
+      if (this.isPaused) return this.pausedRawTime;
+      return this.ctx.currentTime - this.songStartCtxTime;
+    }
+
+    // Unified Audible/Visual/Judgment Song Clock:
+    // Accounts for hardware output latency + user calibration offset (-200ms to +200ms).
+    // When getSongTime() === note.time, the note reaches the judgment line AT THE EXACT INSTANT
+    // the corresponding musical event reaches the player's ears.
+    getSongTime() {
+      if (!this.ctx || !this.isPlaying) return 0;
+      const raw = this.getRawSongTime();
+      return raw - this.getHardwareLatencySec() - (this.userOffsetMs / 1000);
+    }
+
+    async pause() {
+      if (!this.ctx || !this.isPlaying || this.isPaused) return;
+      this.pausedRawTime = this.getRawSongTime();
+      this.isPaused = true;
+      if (this.ctx.state === 'running') {
+        await this.ctx.suspend();
+      }
+    }
+
+    async resume() {
+      if (!this.ctx || !this.isPlaying || !this.isPaused) return;
+      if (this.ctx.state === 'suspended') {
+        await this.ctx.resume();
+      }
+      this.songStartCtxTime = this.ctx.currentTime - this.pausedRawTime;
+      this.isPaused = false;
+    }
+
+    async stop() {
+      this.isPlaying = false;
+      this.isPaused = false;
+      if (this.ctx && this.ctx.state === 'suspended') {
+        await this.ctx.resume();
+      }
+      if (this.sessionGain && this.ctx) {
+        try {
+          this.sessionGain.gain.cancelScheduledValues(this.ctx.currentTime);
+          this.sessionGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
+        } catch (e) {}
+      }
+    }
+
+    // Lookahead scheduler anchored strictly to AudioContext.currentTime (zero setInterval drift)
+    updateScheduler() {
+      if (!this.isPlaying || this.isPaused || !this.ctx || !this.track) return;
+      const lookahead = 0.20;
+      const rawTime = this.getRawSongTime();
+
+      while (this.nextStepIndex < this.totalSteps) {
+        const stepSongTime = this.nextStepIndex * this.stepDur;
+        if (stepSongTime > rawTime + lookahead) break;
+        const when = this.songStartCtxTime + stepSongTime;
+        if (when >= this.ctx.currentTime - 0.02) {
+          this._scheduleStep(this.nextStepIndex, Math.max(when, this.ctx.currentTime + 0.002));
+        }
+        this.nextStepIndex++;
+      }
+    }
+
+    _scheduleStep(globalStep, when) {
+      const track = this.track;
+      const bar = Math.floor(globalStep / 16);
+      const step = globalStep % 16;
+      const bm = getBarMusic(track, bar);
+      const { section, barInSection, chordObj, melBar, drumPattern, fillSteps, leadType, doubleVoice } = bm;
+      const energy = section.energy;
+      const kit = track.kitStyle || 'funk';
+      const fillIdx = fillSteps ? fillSteps.indexOf(step) : -1;
+
+      if (step === 0 && (barInSection === 0 || bar === 0)) {
+        this.reverbSend.gain.setTargetAtTime(section.reverb, when, 0.25);
+        this.delaySend.gain.setTargetAtTime(section.delay, when, 0.25);
+      }
+
+      if (fillSteps && step === fillSteps[0]) {
+        const riserDur = (16 - step) * this.stepDur;
+        this._playRiser(when, riserDur, kit === 'acoustic' ? 0.14 : (0.20 + energy * 0.14));
+      }
+
+      // 1. GENRE-SPECIFIC DRUMS (Clear Acoustic Ballad / Funk Pocket / EDM Punch)
+      if (fillIdx !== -1) {
+        const progress = fillIdx / Math.max(1, fillSteps.length - 1);
+        const tomBase = kit === 'acoustic' ? 115 : (kit === 'funk' ? 170 : 145);
+        this._playFillTom(when, tomBase + progress * 155, 0.65 + progress * 0.34, kit);
+        if (kit !== 'acoustic' || progress >= 0.45) {
+          this._playSnare(when, 0.42 + progress * 0.50, kit);
+        }
+      } else {
+        const kickVel = drumPattern.kick[step];
+        const snareVel = drumPattern.snare[step];
+        const hatVel = drumPattern.hat[step];
+
+        if (kickVel > 0) this._playKick(when, kickVel * (0.76 + energy * 0.24), kit);
+        if (snareVel > 0) {
+          if (snareVel <= 0.38 && section.ghost) {
+            this._playGhostSnare(when, snareVel * 1.12);
+          } else if (drumPattern.rimOnly) {
+            this._playRim(when, snareVel * (kit === 'acoustic' ? 0.68 : 0.72));
+            if (kit !== 'acoustic') this._playSnare(when, snareVel * 0.26, kit);
+          } else {
+            this._playSnare(when, snareVel * (0.78 + energy * 0.22), kit);
+          }
+        }
+        if (hatVel > 0) {
+          const open = (step === 14 && (section.name === 'CLIMAX' || kit === 'funk'));
+          this._playHat(when, hatVel * (0.56 + energy * 0.40), open, kit);
+        }
+        if (section.shaker > 0 && (step % 2 === 1 || section.shaker >= 0.85)) {
+          const shAcc = step % 4 === 2 ? 1.0 : 0.5;
+          this._playShaker(when, section.shaker * shAcc * 0.20);
+        }
+        if (section.cowbell && (step === 6 || step === 14)) {
+          this._playCowbell(when, step === 14 ? 0.22 : 0.14);
+        }
+      }
+
+      const isModulationHit = (track.id === 'solstice-ascent' && section.name === 'CLIMAX' && barInSection === 8);
+      if (step === 0 && ((barInSection === 0 && (section.name === 'BUILD' || section.name === 'CLIMAX')) || isModulationHit)) {
+        this._playCrash(when, isModulationHit ? 0.46 : (kit === 'acoustic' ? 0.22 : (section.name === 'CLIMAX' ? 0.38 : 0.26)));
+      }
+
+      // 2. GENRE-SPECIFIC BASS (Cello-Warm / Slap-Pop Funk / Driving Electronic Sub)
+      const bassMidi = chordObj.bassLine[step];
+      if (bassMidi > 0 && fillIdx === -1) {
+        let bassSteps = 2;
+        for (let k = step + 1; k < 16; k++) {
+          if (chordObj.bassLine[k] > 0) break;
+          bassSteps++;
+        }
+        const maxDur = track.bassStyle === 'slap' ? 0.24 : (track.bassStyle === 'warm' ? 1.15 : 0.50);
+        const dur = Math.min(this.stepDur * bassSteps * 0.92, maxDur);
+        this._playBass(when, bassMidi, dur, 0.58 + energy * 0.32, track.bassStyle);
+      }
+
+      // 3. GENRE-SPECIFIC HARMONIC ACCOMPANIMENT (Strings / Rhodes Stabs / Sidechain Supersaw)
+      if (chordObj.chordSteps.includes(step) && fillIdx === -1) {
+        const idx = chordObj.chordSteps.indexOf(step);
+        const nextHit = idx < chordObj.chordSteps.length - 1 ? chordObj.chordSteps[idx + 1] : 16;
+        const spanSteps = Math.max(2, nextHit - step);
+        const dur = track.chordStyle === 'rhodes'
+          ? Math.min(this.stepDur * 1.9, 0.28)
+          : this.stepDur * spanSteps * 0.96;
+        this._playChord(when, chordObj.chord, dur, 0.28 + energy * 0.16, track.chordStyle, section.name);
+      }
+
+      // 4. MELODY MOTIF (Front-and-center distinct Lead + optional Harmonic Support Voice)
+      const melMidi = melBar[step];
+      if (melMidi > 0) {
+        let sustainSteps = 2;
+        for (let k = step + 1; k < 16; k++) {
+          if (melBar[k] > 0) break;
+          sustainSteps++;
+        }
+        const dur = Math.min(this.stepDur * sustainSteps * 0.94, 1.40);
+        const freq = midiToFreq(melMidi);
+        const filterProgress = section.name === 'BUILD' ? (barInSection / 8) : 1.0;
+
+        this._playGuidePluck(when, freq, Math.min(dur, 0.42), 0.28, track.kitStyle);
+        this._playLead(when, freq, dur, leadType, 0.46 + energy * 0.16, filterProgress);
+
+        if (doubleVoice === 'strings') {
+          this._playLead(when, freq, dur * 1.04, 'strings', 0.24, 1.0);
+        } else if (doubleVoice === 'clav') {
+          this._playLead(when, freq * 0.5, Math.min(dur, 0.20), 'clav', 0.16, 1.0);
+        } else if (doubleVoice === 'brass') {
+          this._playLead(when, freq, dur, 'brass', 0.26, 1.0);
+        }
+      }
+
+      // 5. SUBTLE AURA COLOR (Restrained so it never clouds melody or sounds like filler arp)
+      if (fillIdx === -1 && step % section.arpDiv === 0) {
+        const arpList = chordObj.arp;
+        const arpMidi = arpList[(Math.floor(step / section.arpDiv) + bar) % arpList.length];
+        const octaveLift = track.kitStyle === 'edm' ? 12 : 0;
+        const pan = (step % 2 === 0 ? -0.56 : 0.56);
+        this._playAuraArp(when, midiToFreq(arpMidi + octaveLift), this.stepDur * section.arpDiv * 1.1, 0.07 + energy * 0.05, pan, track.kitStyle);
+      }
+      if (step === 0 && (section.name === 'CLIMAX' || section.name === 'BUILD' || section.name === 'OUTRO')) {
+        const topMidi = chordObj.chord[chordObj.chord.length - 1] + 12;
+        this._playAuraShimmer(when, midiToFreq(topMidi), this.stepDur * 15.0, 0.06 + energy * 0.03);
+      }
+    }
+
+    _playKick(when, vel, kit) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+
+      if (kit === 'acoustic') {
+        // Warm, clearly audible acoustic felt kick
+        osc.frequency.setValueAtTime(118, when);
+        osc.frequency.exponentialRampToValueAtTime(48, when + 0.08);
+        gain.gain.setValueAtTime(0.001, when);
+        gain.gain.linearRampToValueAtTime(0.80 * vel, when + 0.007);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + 0.25);
+      } else if (kit === 'funk') {
+        // Tight, dry, punchy funk kick
+        osc.frequency.setValueAtTime(144, when);
+        osc.frequency.exponentialRampToValueAtTime(48, when + 0.055);
+        gain.gain.setValueAtTime(0.001, when);
+        gain.gain.linearRampToValueAtTime(0.86 * vel, when + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + 0.16);
+      } else {
+        // Big EDM chest kick
+        osc.frequency.setValueAtTime(195, when);
+        osc.frequency.exponentialRampToValueAtTime(43, when + 0.072);
+        gain.gain.setValueAtTime(0.001, when);
+        gain.gain.linearRampToValueAtTime(0.92 * vel, when + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + 0.25);
+      }
+
+      osc.connect(gain);
+      gain.connect(this.buses.drums);
+      osc.start(when);
+      osc.stop(when + 0.28);
+    }
+
+    _playSnare(when, vel, kit) {
+      if (kit === 'acoustic') {
+        // Clear acoustic ballad snare: silky brush sweep + warm woody shell body
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2150, when);
+        filter.Q.value = 0.75;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, when);
+        gain.gain.linearRampToValueAtTime(0.32 * vel, when + 0.010);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + 0.16);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.buses.drums);
+        src.start(when);
+        src.stop(when + 0.18);
+
+        const body = this.ctx.createOscillator();
+        const bGain = this.ctx.createGain();
+        body.type = 'triangle';
+        body.frequency.setValueAtTime(185, when);
+        body.frequency.exponentialRampToValueAtTime(118, when + 0.055);
+        bGain.gain.setValueAtTime(0.24 * vel, when);
+        bGain.gain.exponentialRampToValueAtTime(0.001, when + 0.09);
+        body.connect(bGain);
+        bGain.connect(this.buses.drums);
+        body.start(when);
+        body.stop(when + 0.1);
+        return;
+      }
+
+      if (kit === 'edm') {
+        const taps = [0, 0.011, 0.022];
+        for (let t = 0; t < taps.length; t++) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1650, when + taps[t]);
+          filter.Q.value = 1.1;
+          const nGain = this.ctx.createGain();
+          const tapDur = t === 2 ? 0.16 : 0.025;
+          nGain.gain.setValueAtTime(0.32 * vel, when + taps[t]);
+          nGain.gain.exponentialRampToValueAtTime(0.001, when + taps[t] + tapDur);
+          src.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(this.buses.drums);
+          src.start(when + taps[t]);
+          src.stop(when + taps[t] + tapDur + 0.02);
+        }
+      } else {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2350, when);
+        filter.Q.value = 1.0;
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(0.42 * vel, when);
+        nGain.gain.exponentialRampToValueAtTime(0.001, when + 0.11);
+        src.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(this.buses.drums);
+        src.start(when);
+        src.stop(when + 0.13);
+      }
+
+      const osc = this.ctx.createOscillator();
+      const bGain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(kit === 'funk' ? 230 : 195, when);
+      osc.frequency.exponentialRampToValueAtTime(125, when + 0.05);
+      bGain.gain.setValueAtTime(0.30 * vel, when);
+      bGain.gain.exponentialRampToValueAtTime(0.001, when + 0.08);
+      osc.connect(bGain);
+      bGain.connect(this.buses.drums);
+      osc.start(when);
+      osc.stop(when + 0.09);
+    }
+
+    _playGhostSnare(when, vel) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2700, when);
+      filter.Q.value = 1.7;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.22 * vel, when);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + 0.048);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.buses.drums);
+      src.start(when);
+      src.stop(when + 0.055);
+    }
+
+    _playCowbell(when, vel) {
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc1.type = 'square';
+      osc2.type = 'square';
+      osc1.frequency.setValueAtTime(545, when);
+      osc2.frequency.setValueAtTime(815, when);
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(740, when);
+      filter.Q.value = 2.6;
+      gain.gain.setValueAtTime(0.001, when);
+      gain.gain.linearRampToValueAtTime(vel, when + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + 0.095);
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.buses.drums);
+      osc1.start(when);
+      osc2.start(when);
+      osc1.stop(when + 0.11);
+      osc2.stop(when + 0.11);
+    }
+
+    _playShaker(when, vel) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(4800, when);
+      filter.Q.value = 2.2;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.001, when);
+      gain.gain.linearRampToValueAtTime(vel, when + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + 0.044);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.buses.drums);
+      src.start(when);
+      src.stop(when + 0.05);
+    }
+
+    _playFillTom(when, freq, vel, kit) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = kit === 'acoustic' ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq, when);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.58, when + 0.12);
+      gain.gain.setValueAtTime(0.001, when);
+      gain.gain.linearRampToValueAtTime(0.54 * vel, when + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + (kit === 'acoustic' ? 0.22 : 0.14));
+      osc.connect(gain);
+      gain.connect(this.buses.drums);
+      osc.start(when);
+      osc.stop(when + 0.24);
+    }
+
+    _playCrash(when, vel) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 5400;
+      filter.Q.value = 0.65;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.24 * vel, when);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + 0.72);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.buses.drums);
+      gain.connect(this.reverbSend);
+      src.start(when);
+      src.stop(when + 0.76);
+    }
+
+    _playRim(when, vel) {
+      // Crisp wooden cross-stick click that anchors Intro/Outro beats unmistakably
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(760, when);
+      osc.frequency.exponentialRampToValueAtTime(340, when + 0.022);
+      gain.gain.setValueAtTime(0.38 * vel, when);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + 0.046);
+      osc.connect(gain);
+      gain.connect(this.buses.drums);
+      osc.start(when);
+      osc.stop(when + 0.055);
+    }
+
+    _playHat(when, vel, open, kit) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = kit === 'acoustic' ? 5000 : 6800;
+      filter.Q.value = 0.9;
+      const gain = this.ctx.createGain();
+      const dur = open ? 0.13 : (kit === 'acoustic' ? 0.045 : 0.032);
+      gain.gain.setValueAtTime(0.18 * vel, when);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.buses.drums);
+      src.start(when);
+      src.stop(when + dur + 0.01);
+    }
+
+    _playGuidePluck(when, freq, dur, vel, kit) {
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = kit === 'edm' ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, when);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(Math.min(2400, freq * 2.5), when);
+      gain.gain.setValueAtTime(0.001, when);
+      gain.gain.linearRampToValueAtTime(vel, when + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + Math.max(0.08, dur));
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.buses.guide);
+      osc.start(when);
+      osc.stop(when + Math.max(0.1, dur) + 0.04);
+    }
+
+    _playBass(when, midi, dur, vel, style) {
+      const freq = midiToFreq(midi);
+      const safeDur = Math.max(0.08, dur);
+      const sub = this.ctx.createOscillator();
+      const over = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(freq, when);
+
+      if (style === 'warm') {
+        over.type = 'triangle';
+        over.frequency.setValueAtTime(freq, when);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(420, when);
+        filter.frequency.exponentialRampToValueAtTime(190, when + Math.min(safeDur, 0.45));
+        filter.Q.value = 1.0;
+
+        const overMix = this.ctx.createGain();
+        overMix.gain.value = 0.34;
+        gain.gain.setValueAtTime(0.001, when);
+        gain.gain.linearRampToValueAtTime(0.48 * vel, when + 0.020);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + safeDur);
+
+        sub.connect(gain);
+        over.connect(filter);
+        filter.connect(overMix);
+        overMix.connect(gain);
+        gain.connect(this.buses.bass);
+      } else if (style === 'slap') {
+        const isPop = midi >= 50;
+        over.type = isPop ? 'sawtooth' : 'square';
+        over.frequency.setValueAtTime(freq, when);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(isPop ? 2800 : 1600, when);
+        filter.frequency.exponentialRampToValueAtTime(isPop ? 420 : 280, when + 0.085);
+        filter.Q.value = isPop ? 4.8 : 3.2;
+
+        const overMix = this.ctx.createGain();
+        overMix.gain.value = isPop ? 0.62 : 0.46;
+        gain.gain.setValueAtTime(0.001, when);
+        gain.gain.linearRampToValueAtTime((isPop ? 0.44 : 0.50) * vel, when + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + safeDur);
+
+        sub.connect(gain);
+        over.connect(filter);
+        filter.connect(overMix);
+        overMix.connect(gain);
+        gain.connect(this.buses.bass);
+      } else {
+        over.type = 'sawtooth';
+        over.frequency.setValueAtTime(freq, when);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1150, when);
+        filter.frequency.exponentialRampToValueAtTime(240, when + Math.min(safeDur, 0.18));
+        filter.Q.value = 2.6;
+
+        const overMix = this.ctx.createGain();
+        overMix.gain.value = 0.48;
+        gain.gain.setValueAtTime(0.001, when);
+        gain.gain.linearRampToValueAtTime(0.48 * vel, when + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + safeDur);
+
+        sub.connect(gain);
+        over.connect(filter);
+        filter.connect(overMix);
+        overMix.connect(gain);
+        gain.connect(this.buses.bass);
+      }
+
+      sub.start(when);
+      over.start(when);
+      sub.stop(when + safeDur + 0.03);
+      over.stop(when + safeDur + 0.03);
+    }
+
+    _playChord(when, midiNotes, dur, vel, style, secName) {
+      const safeDur = Math.max(0.10, dur);
+      const voiceGain = vel / Math.sqrt(midiNotes.length);
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      const env = this.ctx.createGain();
+      filter.connect(env);
+      env.connect(this.buses.chords);
+
+      if (style === 'rhodes') {
+        filter.frequency.setValueAtTime(2600, when);
+        filter.frequency.exponentialRampToValueAtTime(980, when + safeDur);
+        env.gain.setValueAtTime(0.001, when);
+        env.gain.linearRampToValueAtTime(voiceGain * 1.15, when + 0.007);
+        env.gain.exponentialRampToValueAtTime(0.001, when + safeDur);
+
+        for (let i = 0; i < midiNotes.length; i++) {
+          const f = midiToFreq(midiNotes[i]);
+          const car = this.ctx.createOscillator();
+          const mod = this.ctx.createOscillator();
+          const modG = this.ctx.createGain();
+          car.type = 'sine';
+          mod.type = 'sine';
+          car.frequency.setValueAtTime(f, when);
+          mod.frequency.setValueAtTime(f * 3, when);
+          modG.gain.setValueAtTime(f * 0.45, when);
+          modG.gain.exponentialRampToValueAtTime(0.1, when + 0.085);
+          mod.connect(modG);
+          modG.connect(car.frequency);
+          car.connect(filter);
+          car.start(when);
+          mod.start(when);
+          car.stop(when + safeDur + 0.04);
+          mod.stop(when + 0.11);
+        }
+        return;
+      }
+
+      if (style === 'strings') {
+        const isIntimate = (secName === 'INTRO' || secName === 'OUTRO');
+        filter.frequency.setValueAtTime(isIntimate ? 1150 : 1850, when);
+        filter.frequency.linearRampToValueAtTime(isIntimate ? 1550 : 2500, when + Math.min(safeDur * 0.5, 0.65));
+        filter.frequency.exponentialRampToValueAtTime(1050, when + safeDur);
+
+        const attack = Math.min(safeDur * 0.35, 0.34);
+        env.gain.setValueAtTime(0.001, when);
+        env.gain.linearRampToValueAtTime(voiceGain * (isIntimate ? 0.68 : 0.92), when + attack);
+        env.gain.setValueAtTime(voiceGain * (isIntimate ? 0.58 : 0.80), when + Math.max(attack + 0.05, safeDur * 0.76));
+        env.gain.exponentialRampToValueAtTime(0.001, when + safeDur);
+
+        for (let i = 0; i < midiNotes.length; i++) {
+          const f = midiToFreq(midiNotes[i]);
+          for (let d = -1; d <= 1; d += 2) {
+            const osc = this.ctx.createOscillator();
+            osc.type = isIntimate ? 'triangle' : 'sawtooth';
+            osc.frequency.setValueAtTime(f, when);
+            osc.detune.setValueAtTime(d * 6.5 + (i - 2) * 2.0, when);
+            osc.connect(filter);
+            osc.start(when);
+            osc.stop(when + safeDur + 0.05);
+          }
+        }
+        return;
+      }
+
+      filter.frequency.setValueAtTime(950, when);
+      filter.frequency.exponentialRampToValueAtTime(3200, when + Math.min(safeDur * 0.55, 0.28));
+      filter.frequency.exponentialRampToValueAtTime(1400, when + safeDur);
+
+      const pumpRise = Math.min(safeDur * 0.42, 0.16);
+      env.gain.setValueAtTime(0.001, when);
+      env.gain.linearRampToValueAtTime(voiceGain * 1.05, when + pumpRise);
+      env.gain.exponentialRampToValueAtTime(0.001, when + safeDur);
+
+      for (let i = 0; i < midiNotes.length; i++) {
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(midiToFreq(midiNotes[i]), when);
+        osc.detune.setValueAtTime((i - 1.5) * 9.5, when);
+        osc.connect(filter);
+        osc.start(when);
+        osc.stop(when + safeDur + 0.04);
+      }
+    }
+
+    _playLead(when, freq, dur, type, vel, filterProgress = 1.0) {
+      const safeDur = Math.max(0.08, dur);
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      filter.connect(gain);
+      gain.connect(this.buses.melody);
+
+      if (type === 'piano') {
+        // Pure warm Acoustic Grand Piano: clean additive harmonics + soft felt hammer transient (zero metallic clang)
+        const h1 = this.ctx.createOscillator();
+        const h2 = this.ctx.createOscillator();
+        const h3 = this.ctx.createOscillator();
+        const g2 = this.ctx.createGain();
+        const g3 = this.ctx.createGain();
+
+        h1.type = 'triangle';
+        h2.type = 'sine';
+        h3.type = 'sine';
+        h1.frequency.setValueAtTime(freq, when);
+        h2.frequency.setValueAtTime(freq * 2, when);
+        h3.frequency.setValueAtTime(freq * 3, when);
+
+        g2.gain.setValueAtTime(0.36, when);
+        g2.gain.exponentialRampToValueAtTime(0.06, when + Math.min(safeDur, 0.45));
+        g3.gain.setValueAtTime(0.14, when);
+        g3.gain.exponentialRampToValueAtTime(0.008, when + Math.min(safeDur, 0.18));
+
+        // Brief soft felt hammer thump
+        const felt = this.ctx.createBufferSource();
+        felt.buffer = this.noiseBuffer;
+        const feltFilt = this.ctx.createBiquadFilter();
+        feltFilt.type = 'bandpass';
+        feltFilt.frequency.setValueAtTime(Math.min(2800, freq * 2.2), when);
+        feltFilt.Q.value = 1.4;
+        const feltG = this.ctx.createGain();
+        feltG.gain.setValueAtTime(0.14, when);
+        feltG.gain.exponentialRampToValueAtTime(0.001, when + 0.016);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(Math.min(4600, freq * 4.5), when);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(820, freq * 1.6), when + safeDur);
+
+        gain.gain.setValueAtTime(0.001, when);
+        gain.gain.linearRampToValueAtTime(vel * 1.06, when + 0.006);
+        gain.gain.exponentialRampToValueAtTime(vel * 0.46, when + Math.min(safeDur * 0.55, 0.40));
+        gain.gain.exponentialRampToValueAtTime(0.001, when + safeDur + 0.28);
+
+        h1.connect(filter);
+        h2.connect(g2);
+        g2.connect(filter);
+        h3.connect(g3);
+        g3.connect(filter);
+        felt.connect(feltFilt);
+        feltFilt.connect(feltG);
+        feltG.connect(filter);
+
+        h1.start(when);
+        h2.start(when);
+        h3.start(when);
+        felt.start(when);
+        h1.stop(when + safeDur + 0.30);
+        h2.stop(when + safeDur + 0.30);
+        h3.stop(when + safeDur + 0.22);
+        felt.stop(when + 0.022);
+        return;
+      }
+
+      if (type === 'strings') {
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoG = this.ctx.createGain();
+        osc1.type = 'sawtooth';
+        osc2.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(freq, when);
+        osc2.frequency.setValueAtTime(freq, when);
+        osc1.detune.setValueAtTime(-7, when);
+        osc2.detune.setValueAtTime(7, when);
+
+        lfo.frequency.setValueAtTime(5.3, when);
+        lfoG.gain.setValueAtTime(0.01, when);
+        lfoG.gain.linearRampToValueAtTime(freq * 0.0085, when + Math.min(0.28, safeDur * 0.6));
+        lfo.connect(lfoG);
+        lfoG.connect(osc1.frequency);
+        lfoG.connect(osc2.frequency);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2100, when);
+        filter.frequency.linearRampToValueAtTime(2900, when + Math.min(0.2, safeDur * 0.5));
+        filter.frequency.exponentialRampToValueAtTime(1500, when + safeDur);
+
+        const attack = Math.min(0.09, safeDur * 0.32);
+        gain.gain.setValueAtTime(0.001, when);
+        gain.gain.linearRampToValueAtTime(vel * 0.72, when + attack);
+        gain.gain.setValueAtTime(vel * 0.62, when + Math.max(attack + 0.02, safeDur * 0.75));
+        gain.gain.exponentialRampToValueAtTime(0.001, when + safeDur + 0.14);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        osc1.start(when);
+        osc2.start(when);
+        lfo.start(when);
+        osc1.stop(when + safeDur + 0.16);
+        osc2.stop(when + safeDur + 0.16);
+        lfo.stop(when + safeDur + 0.16);
+        return;
+      }
+
+      if (type === 'rhodes') {
+        const car = this.ctx.createOscillator();
+        const mod = this.ctx.createOscillator();
+        const modG = this.ctx.createGain();
+        car.type = 'sine';
+        mod.type = 'sine';
+        car.frequency.setValueAtTime(freq, when);
+        mod.frequency.setValueAtTime(freq * 4, when);
+        modG.gain.setValueAtTime(freq * 0.65, when);
+        modG.gain.exponentialRampToValueAtTime(0.1, when + 0.11);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(3600, when);
+        gain.gain.setValueAtTime(0.001, when);
+        gain.gain.linearRampToValueAtTime(vel * 1.08, when + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + safeDur + 0.16);
+
+        mod.connect(modG);
+        modG.connect(car.frequency);
+        car.connect(filter);
+        car.start(when);
+        mod.start(when);
+        car.stop(when + safeDur + 0.18);
+        mod.stop(when + 0.14);
+        return;
+      }
+
+      if (type === 'brass') {
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const osc3 = this.ctx.createOscillator();
+        const formant = this.ctx.createBiquadFilter();
+
+        osc1.type = 'sawtooth';
+        osc2.type = 'sawtooth';
+        osc3.type = 'square';
+        osc1.frequency.setValueAtTime(freq, when);
+        osc2.frequency.setValueAtTime(freq, when);
+        osc3.frequency.setValueAtTime(freq * 0.5, when);
+        osc1.detune.setValueAtTime(-10, when);
+        osc2.detune.setValueAtTime(10, when);
+
+        const subG = this.ctx.createGain();
+        subG.gain.value = 0.28;
+
+        formant.type = 'peaking';
+        formant.frequency.value = 1150;
+        formant.Q.value = 1.6;
+        formant.gain.value = 5.0;
+
+        filter.type = 'lowpass';
+        filter.Q.value = 2.0;
+        filter.frequency.setValueAtTime(480, when);
+        filter.frequency.exponentialRampToValueAtTime(3100, when + 0.024);
+        filter.frequency.exponentialRampToValueAtTime(1550, when + safeDur);
+
+        gain.gain.setValueAtTime(0.001, when);
+        gain.gain.linearRampToValueAtTime(vel * 0.88, when + 0.016);
+        gain.gain.setValueAtTime(vel * 0.74, when + Math.max(0.04, safeDur * 0.72));
+        gain.gain.exponentialRampToValueAtTime(0.001, when + safeDur + 0.07);
+
+        osc1.connect(formant);
+        osc2.connect(formant);
+        osc3.connect(subG);
+        subG.connect(formant);
+        formant.connect(filter);
+
+        osc1.start(when);
+        osc2.start(when);
+        osc3.start(when);
+        osc1.stop(when + safeDur + 0.09);
+        osc2.stop(when + safeDur + 0.09);
+        osc3.stop(when + safeDur + 0.09);
+        return;
+      }
+
+      if (type === 'supersaw') {
+        const detunes = [-13, 0, 13];
+        for (let i = 0; i < detunes.length; i++) {
+          const o = this.ctx.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(freq, when);
+          o.detune.setValueAtTime(detunes[i], when);
+          o.connect(filter);
+          o.start(when);
+          o.stop(when + safeDur + 0.12);
+        }
+        const sub = this.ctx.createOscillator();
+        const subG = this.ctx.createGain();
+        sub.type = 'triangle';
+        sub.frequency.setValueAtTime(freq * 0.5, when);
+        subG.gain.value = 0.34;
+        sub.connect(subG);
+        subG.connect(filter);
+        sub.start(when);
+        sub.stop(when + safeDur + 0.12);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(4200, when);
+        filter.frequency.exponentialRampToValueAtTime(1950, when + safeDur);
+        gain.gain.setValueAtTime(0.001, when);
+        gain.gain.linearRampToValueAtTime(vel * 0.64, when + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + safeDur + 0.1);
+        return;
+      }
+
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const mix2 = this.ctx.createGain();
+
+      if (type === 'bell') {
+        osc1.type = 'sine';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, when);
+        osc2.frequency.setValueAtTime(freq * 2, when);
+        mix2.gain.value = 0.20;
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(3400, when);
+        filter.frequency.exponentialRampToValueAtTime(1100, when + safeDur);
+      } else if (type === 'clav') {
+        osc1.type = 'square';
+        osc2.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(freq, when);
+        osc2.frequency.setValueAtTime(freq, when);
+        osc2.detune.setValueAtTime(5, when);
+        mix2.gain.value = 0.55;
+        filter.type = 'bandpass';
+        filter.Q.value = 2.8;
+        filter.frequency.setValueAtTime(Math.min(4000, freq * 4.6), when);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(480, freq * 1.4), when + Math.min(safeDur, 0.16));
+      } else {
+        osc1.type = 'sawtooth';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, when);
+        osc2.frequency.setValueAtTime(freq, when);
+        osc1.detune.setValueAtTime(7, when);
+        mix2.gain.value = 0.55;
+        const peakCut = 1800 + filterProgress * 3200;
+        filter.type = 'lowpass';
+        filter.Q.value = 1.6;
+        filter.frequency.setValueAtTime(peakCut, when);
+        filter.frequency.exponentialRampToValueAtTime(880, when + Math.min(safeDur, 0.18));
+      }
+
+      gain.gain.setValueAtTime(0.001, when);
+      gain.gain.linearRampToValueAtTime(vel * 0.92, when + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + safeDur + 0.08);
+
+      osc1.connect(filter);
+      osc2.connect(mix2);
+      mix2.connect(filter);
+      osc1.start(when);
+      osc2.start(when);
+      osc1.stop(when + safeDur + 0.1);
+      osc2.stop(when + safeDur + 0.1);
+    }
+
+    _playAuraArp(when, freq, dur, vel, panVal, kit) {
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = kit === 'edm' ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, when);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(kit === 'acoustic' ? 2000 : 3000, when);
+      filter.frequency.exponentialRampToValueAtTime(850, when + Math.max(0.08, dur));
+
+      gain.gain.setValueAtTime(0.001, when);
+      gain.gain.linearRampToValueAtTime(vel, when + 0.007);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + Math.max(0.08, dur));
+
+      osc.connect(filter);
+      filter.connect(gain);
+      if (typeof this.ctx.createStereoPanner === 'function') {
+        const panner = this.ctx.createStereoPanner();
+        panner.pan.setValueAtTime(panVal, when);
+        gain.connect(panner);
+        panner.connect(this.buses.aura);
+      } else {
+        gain.connect(this.buses.aura);
+      }
+      osc.start(when);
+      osc.stop(when + Math.max(0.1, dur) + 0.02);
+    }
+
+    _playAuraShimmer(when, freq, dur, vel) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, when);
+      gain.gain.setValueAtTime(0.001, when);
+      gain.gain.linearRampToValueAtTime(vel, when + dur * 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + dur);
+      osc.connect(gain);
+      gain.connect(this.buses.aura);
+      osc.start(when);
+      osc.stop(when + dur + 0.05);
+    }
+
+
+
+    _playCountdownTick(when, isAccent) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isAccent ? 880 : 660, when);
+      gain.gain.setValueAtTime(0.001, when);
+      gain.gain.linearRampToValueAtTime(isAccent ? 0.22 : 0.15, when + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + 0.11);
+
+      osc.connect(gain);
+      gain.connect(this.sessionGain);
+      gain.connect(this.reverbSend);
+      osc.start(when);
+      osc.stop(when + 0.13);
+    }
+
+    _playRiser(when, dur, vel) {
+      if (!this.ctx || !this.noiseBuffer || !this.sessionGain) return;
+      const safeDur = Math.max(0.15, dur);
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      src.loop = true;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.value = 2.6;
+      filter.frequency.setValueAtTime(400, when);
+      filter.frequency.exponentialRampToValueAtTime(4200, when + safeDur);
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.001, when);
+      gain.gain.exponentialRampToValueAtTime(vel, when + safeDur * 0.94);
+      // Crisp cut right before Beat 1 so the incoming Crash hits with maximum impact
+      gain.gain.linearRampToValueAtTime(0.001, when + safeDur);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sessionGain);
+      gain.connect(this.reverbSend);
+      src.start(when);
+      src.stop(when + safeDur + 0.02);
+    }
+
+    playHitChime(midiPitch, quality) {
+      if (!this.ctx || !this.sessionGain || this.isPaused) return;
+      const now = this.ctx.currentTime;
+      const style = this.track ? this.track.bassStyle : 'warm';
+      const qMult = quality === 'PERFECT' ? 1.0 : quality === 'GREAT' ? 0.76 : 0.56;
+
+      if (style === 'slap') {
+        // Funk: ultra-short 55ms woody finger-tap percussive click (never clashes with Clavinet)
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        const baseFreq = Math.min(1350, Math.max(520, midiToFreq(midiPitch) * 1.25));
+        osc.frequency.setValueAtTime(baseFreq * 1.35, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.78, now + 0.032);
+
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(baseFreq * 1.2, now);
+        filter.Q.value = 1.8;
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.072 * qMult, now + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.sessionGain);
+        osc.start(now);
+        osc.stop(now + 0.062);
+        return;
+      }
+
+      if (style === 'warm') {
+        // Nocturne ballad: soft triangle harmonic waterdrop
+        const osc = this.ctx.createOscillator();
+        const over = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const freq = midiToFreq(midiPitch + (quality === 'PERFECT' ? 12 : 0));
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq * 0.98, now);
+        osc.frequency.exponentialRampToValueAtTime(freq, now + 0.022);
+
+        over.type = 'sine';
+        over.frequency.setValueAtTime(freq * 2, now);
+        const overGain = this.ctx.createGain();
+        overGain.gain.value = 0.22;
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.076 * qMult, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+        osc.connect(gain);
+        over.connect(overGain);
+        overGain.connect(gain);
+        gain.connect(this.sessionGain);
+        gain.connect(this.reverbSend);
+        osc.start(now);
+        over.start(now);
+        osc.stop(now + 0.24);
+        over.stop(now + 0.24);
+        return;
+      }
+
+      // Epic drive: bright crystal sine chime with tightened volume
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      const freq = midiToFreq(midiPitch + (quality === 'PERFECT' ? 12 : 0));
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.068 * qMult, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+      osc.connect(gain);
+      gain.connect(this.sessionGain);
+      gain.connect(this.reverbSend);
+      osc.start(now);
+      osc.stop(now + 0.19);
+    }
+
+    playWiltSfx() {
+      if (!this.ctx || !this.sessionGain || this.isPaused) return;
+      const now = this.ctx.currentTime;
+
+      // Brief organic lowpass underwater dip and smooth recovery on bloomFilter
+      if (this.bloomFilter) {
+        const curFreq = Math.max(300, this.bloomFilter.frequency.value || 3000);
+        const targetFreq = this._getBloomCutoff(this.currentBloomLayer);
+        this.bloomFilter.frequency.cancelScheduledValues(now);
+        this.bloomFilter.frequency.setValueAtTime(curFreq, now);
+        this.bloomFilter.frequency.exponentialRampToValueAtTime(620, now + 0.07);
+        this.bloomFilter.frequency.exponentialRampToValueAtTime(targetFreq, now + 0.46);
+      }
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(235, now);
+      osc.frequency.exponentialRampToValueAtTime(112, now + 0.17);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.085, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+
+      osc.connect(gain);
+      gain.connect(this.sessionGain);
+      osc.start(now);
+      osc.stop(now + 0.21);
+    }
+    playMenuPreview(track) {
+      this.ensureReady().then(() => {
+        const now = this.ctx.currentTime;
+        const chord = track.progression[0].chord;
+        const style = track.chordStyle || 'strings';
+        chord.slice(0, 4).forEach((m, idx) => {
+          const t0 = now + (style === 'rhodes' ? 0 : idx * 0.055);
+          const dur = style === 'rhodes' ? 0.38 : 0.78;
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = style === 'pump' ? 'sawtooth' : (style === 'rhodes' ? 'sine' : 'triangle');
+          osc.frequency.setValueAtTime(midiToFreq(m + (style === 'rhodes' ? 0 : 12)), t0);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(style === 'pump' ? 2400 : 1900, t0);
+          filter.frequency.exponentialRampToValueAtTime(850, t0 + dur);
+
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.06, t0 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterLowShelf);
+          gain.connect(this.reverbSend);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.04);
+        });
+      }).catch(() => {});
+    }
+
+  }
+
+  /* =========================================================================
+   * 5. BIOLUMINESCENT GARDEN & BEAT-GRID HIGHWAY RENDERER (60fps)
+   * ========================================================================= */
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+
+  class GardenRenderer {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.width = 1280;
+      this.height = 720;
+      this.dpr = 1;
+
+      this.highway = { left: 440, width: 400, laneWidth: 100, hitY: 600, topY: 96 };
+
+      this.stars = [];
+      this.fireflies = [];
+      this.flowers = [];
+      this.myceliumLinks = [];
+      this.lastComboFlower = null;
+      this.bloomWaves = [];
+      this.particles = [];
+      this.rings = [];
+      this.popups = [];
+      this.layerBanner = null;
+
+      this.laneFlash = [0, 0, 0, 0];
+      this.laneHeld = [false, false, false, false];
+      this.wiltVignette = 0;
+      this.beatPulse = 0;
+      this.smoothBloom = 1;
+      this.currentHue = 188;
+      this.highwayAlpha = 1.0;
+      this.bands = { low: 0, mid: 0, high: 0 };
+
+      this.resize();
+      this._initAmbientEntities();
+      this.seedMenuGarden();
+    }
+
+    resize() {
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.width = window.innerWidth;
+      this.height = window.innerHeight;
+      this.canvas.width = Math.floor(this.width * this.dpr);
+      this.canvas.height = Math.floor(this.height * this.dpr);
+      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+      const isCompact = this.width < 680;
+      const maxHighwayW = isCompact ? Math.min(this.width - 16, 420) : Math.min(410, Math.max(320, this.width * 0.36));
+      const laneW = Math.floor(maxHighwayW / 4);
+      const totalW = laneW * 4;
+      this.highway = {
+        left: Math.floor((this.width - totalW) / 2),
+        width: totalW,
+        laneWidth: laneW,
+        hitY: Math.floor(this.height * (isCompact ? 0.84 : 0.83)),
+        topY: isCompact ? 112 : 96
+      };
+
+      for (let i = 0; i < this.flowers.length; i++) {
+        const f = this.flowers[i];
+        f.x = f.normX * this.width;
+        f.baseY = this._meadowY(f.x);
+      }
+    }
+
+    _meadowY(x) {
+      const nx = x / Math.max(1, this.width);
+      const hill = Math.sin(nx * Math.PI) * 28 + Math.sin(nx * Math.PI * 3.1 + 0.7) * 14;
+      return this.height - 26 - hill;
+    }
+
+    _initAmbientEntities() {
+      this.stars = [];
+      for (let i = 0; i < 65; i++) {
+        this.stars.push({
+          x: Math.random(),
+          y: Math.random() * 0.68,
+          r: 0.6 + Math.random() * 1.4,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.7 + Math.random() * 1.5
+        });
+      }
+
+      this.fireflies = [];
+      for (let i = 0; i < 34; i++) {
+        this.fireflies.push({
+          x: Math.random(),
+          y: 0.25 + Math.random() * 0.7,
+          vx: (Math.random() - 0.5) * 0.015,
+          vy: -0.008 - Math.random() * 0.014,
+          r: 1.5 + Math.random() * 2.5,
+          phase: Math.random() * Math.PI * 2,
+          color: LANE_COLORS[i % 4]
+        });
+      }
+    }
+
+    seedMenuGarden() {
+      this.flowers = [];
+      this.myceliumLinks = [];
+      this.lastComboFlower = null;
+      this.bloomWaves = [];
+      this.highwayAlpha = 1.0;
+      const count = this.width < 680 ? 14 : 24;
+      for (let i = 0; i < count; i++) {
+        const normX = (i + 0.5) / count + (Math.random() - 0.5) * 0.03;
+        const lane = i % 4;
+        const f = this._createFlower(normX, lane, 1.0);
+        f.growth = 0.85 + Math.random() * 0.2;
+        this.flowers.push(f);
+      }
+    }
+
+    clearGameplayGarden() {
+      this.flowers = [];
+      this.myceliumLinks = [];
+      this.lastComboFlower = null;
+      this.bloomWaves = [];
+      this.particles = [];
+      this.rings = [];
+      this.popups = [];
+      this.layerBanner = null;
+      this.wiltVignette = 0;
+      this.highwayAlpha = 1.0;
+      this.laneFlash = [0, 0, 0, 0];
+      this.laneHeld = [false, false, false, false];
+    }
+
+    _createFlower(normX, lane, scaleBoost = 1.0) {
+      const clampedX = Math.max(0.03, Math.min(0.97, normX));
+      const x = clampedX * this.width;
+      const baseY = this._meadowY(x);
+      return {
+        normX: clampedX,
+        x,
+        baseY,
+        tipX: x,
+        tipY: baseY,
+        lane,
+        species: lane,
+        color: LANE_COLORS[lane],
+        stemHeight: (80 + Math.random() * (this.height * 0.34)) * scaleBoost,
+        lean: (Math.random() - 0.5) * 65,
+        headSize: (14 + Math.random() * 14) * scaleBoost,
+        growth: 0.01,
+        targetGrowth: 1.0,
+        health: 1.0,
+        wilted: false,
+        waveBoost: 0,
+        swayPhase: Math.random() * Math.PI * 2,
+        swaySpeed: 1.1 + Math.random() * 0.9,
+        petalCount: lane === 0 ? 6 : lane === 1 ? 5 : lane === 2 ? 8 : 7
+      };
+    }
+
+    spawnBloomFlower(lane, bloomLayer, combo = 0) {
+      const hasFlanks = this.highway.left > 75;
+      let normX;
+      if (hasFlanks && Math.random() < 0.82) {
+        const leftSide = lane < 2 ? (Math.random() < 0.72) : (Math.random() < 0.28);
+        if (leftSide) {
+          normX = (Math.random() * (this.highway.left - 16) + 8) / this.width;
+        } else {
+          const rightStart = this.highway.left + this.highway.width + 8;
+          const rightSpan = Math.max(20, this.width - rightStart - 8);
+          normX = (rightStart + Math.random() * rightSpan) / this.width;
+        }
+      } else {
+        normX = 0.04 + Math.random() * 0.92;
+      }
+
+      const scaleBoost = 0.85 + bloomLayer * 0.08;
+      const flower = this._createFlower(normX, lane, scaleBoost);
+
+      const maxFlowers = this.width < 680 ? 38 : 68;
+      if (this.flowers.length >= maxFlowers) {
+        const wiltIdx = this.flowers.findIndex(f => f.wilted);
+        const removed = wiltIdx >= 0 ? this.flowers.splice(wiltIdx, 1)[0] : this.flowers.shift();
+        this.myceliumLinks = this.myceliumLinks.filter(l => l.a !== removed && l.b !== removed);
+        if (this.lastComboFlower === removed) this.lastComboFlower = null;
+      }
+      this.flowers.push(flower);
+
+      // Echo Mycelium: connect consecutive combo blooms (combo >= 4) with luminous Bezier strands
+      if (combo >= 4 && this.lastComboFlower && !this.lastComboFlower.wilted) {
+        this.myceliumLinks.push({
+          a: this.lastComboFlower,
+          b: flower,
+          color: LANE_COLORS[lane],
+          life: 12.0,
+          maxLife: 12.0,
+          breaking: false,
+          arcLift: 24 + Math.random() * 44
+        });
+        if (this.myceliumLinks.length > 42) this.myceliumLinks.shift();
+      }
+      this.lastComboFlower = flower;
+
+      const hitX = this.highway.left + (lane + 0.5) * this.highway.laneWidth;
+      const hitY = this.highway.hitY;
+      for (let i = 0; i < 6; i++) {
+        const t = 0.35 + Math.random() * 0.5;
+        this.particles.push({
+          x: hitX + (Math.random() - 0.5) * 26,
+          y: hitY,
+          vx: (flower.x - hitX) * (0.9 + Math.random() * 0.6) + (Math.random() - 0.5) * 40,
+          vy: -120 - Math.random() * 140,
+          life: 0.55 + Math.random() * 0.35,
+          maxLife: 0.9,
+          r: 2.2 + Math.random() * 2.6,
+          color: LANE_COLORS[lane],
+          gravity: 190 * t,
+          petal: true
+        });
+      }
+    }
+
+    triggerBloomWave(color = '#ffd166') {
+      const cx = this.width * 0.5;
+      const cy = this.height * 0.62;
+      this.bloomWaves.push({
+        x: cx,
+        y: cy,
+        r: 24,
+        maxR: Math.hypot(this.width, this.height) * 0.72,
+        alpha: 0.85,
+        color
+      });
+      for (let i = 0; i < this.flowers.length; i++) {
+        if (!this.flowers[i].wilted) {
+          this.flowers[i].waveBoost = 1.0;
+        }
+      }
+      for (let i = 0; i < 26; i++) {
+        const ang = (Math.PI * 2 * i) / 26 + Math.random() * 0.2;
+        const spd = 120 + Math.random() * 210;
+        this.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 40,
+          life: 0.85 + Math.random() * 0.55,
+          maxLife: 1.4,
+          r: 2.4 + Math.random() * 3.0,
+          color: i % 2 === 0 ? color : '#ffffff',
+          gravity: 85,
+          petal: true
+        });
+      }
+      this.layerBanner = {
+        text: 'KEY MODULATION • FULL GARDEN SURGE',
+        color,
+        life: 1.8,
+        maxLife: 1.8
+      };
+    }
+
+    triggerWilt() {
+      this.wiltVignette = 0.72;
+      this.lastComboFlower = null;
+      // Snap all active Echo Mycelium strands on Miss
+      for (let i = 0; i < this.myceliumLinks.length; i++) {
+        this.myceliumLinks[i].breaking = true;
+      }
+
+      let wiltedCount = 0;
+      for (let i = this.flowers.length - 1; i >= 0 && wiltedCount < 2; i--) {
+        const f = this.flowers[i];
+        if (!f.wilted && f.growth > 0.35) {
+          f.wilted = true;
+          wiltedCount++;
+          const tipY = f.baseY - f.stemHeight * f.growth;
+          const tipX = f.x + f.lean * f.growth;
+          for (let p = 0; p < 5; p++) {
+            this.particles.push({
+              x: tipX + (Math.random() - 0.5) * 14,
+              y: tipY + (Math.random() - 0.5) * 10,
+              vx: (Math.random() - 0.5) * 45,
+              vy: 20 + Math.random() * 45,
+              life: 0.9 + Math.random() * 0.5,
+              maxLife: 1.4,
+              r: 2.5 + Math.random() * 2.0,
+              color: '#7684a8',
+              gravity: 35,
+              petal: true
+            });
+          }
+        }
+      }
+    }
+
+    spawnHitEffect(lane, quality, timingHint) {
+      const x = this.highway.left + (lane + 0.5) * this.highway.laneWidth;
+      const y = this.highway.hitY;
+      const color = quality === 'PERFECT' ? '#66ffe0' : quality === 'GREAT' ? '#92b8ff' : '#ffd166';
+      const laneColor = LANE_COLORS[lane];
+
+      this.laneFlash[lane] = 1.0;
+      this.rings.push({
+        x, y,
+        r: 14,
+        maxR: quality === 'PERFECT' ? 62 : 46,
+        alpha: 0.95,
+        color: quality === 'PERFECT' ? laneColor : color
+      });
+
+      const count = quality === 'PERFECT' ? 14 : quality === 'GREAT' ? 9 : 6;
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const spd = 75 + Math.random() * (quality === 'PERFECT' ? 165 : 115);
+        this.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 35,
+          life: 0.38 + Math.random() * 0.28,
+          maxLife: 0.66,
+          r: 2 + Math.random() * 2.8,
+          color: i % 2 === 0 ? laneColor : color,
+          gravity: 210,
+          petal: i % 3 === 0
+        });
+      }
+
+      this.addJudgmentPopup(quality, color, timingHint || '');
+    }
+
+    addJudgmentPopup(text, color, sub = '') {
+      this.popups.push({
+        text,
+        sub,
+        color,
+        x: this.highway.left + this.highway.width / 2,
+        y: this.highway.hitY - 78,
+        life: 0.58,
+        maxLife: 0.58
+      });
+      if (this.popups.length > 5) this.popups.shift();
+    }
+
+    showLayerBanner(layer, gained) {
+      const name = STEM_NAMES[layer] || '';
+      if (!name) return;
+      this.layerBanner = {
+        text: gained ? `${name} AWAKENED` : `${name} FADING`,
+        color: gained ? (layer === 5 ? '#ffd166' : '#66ffe0') : '#ff6f8e',
+        life: 1.35,
+        maxLife: 1.35
+      };
+    }
+
+    _computeTargetHue(state) {
+      const base = state.track ? state.track.skyHue : 200;
+      if (state.mode === 'MENU' || !state.track) return base;
+      const bar = state.currentBar || 0;
+      const sec = getTrackSection(state.track, bar);
+      let shift = 0;
+      if (sec.name === 'BUILD') shift = 10;
+      else if (sec.name === 'CLIMAX') shift = 20;
+      else if (sec.name === 'OUTRO') shift = -6;
+
+      // Solstice Ascent C-Minor modulation (Climax bars 8..15 -> global bars 20..27): dramatic +38deg shift
+      if (state.track.id === 'solstice-ascent' && sec.name === 'CLIMAX') {
+        const barInSec = bar - sec.startBar;
+        if (barInSec >= 8 && barInSec < 16) shift = 38;
+        else if (barInSec >= 16) shift = 24;
+      }
+      return (base + shift + 360) % 360;
+    }
+
+    render(dt, state) {
+      const ctx = this.ctx;
+      const W = this.width;
+      const H = this.height;
+      const nowSec = performance.now() * 0.001;
+
+      // Smooth real FFT audio bands from AnalyserNode
+      const rawBands = state.audioBands || { low: 0, mid: 0, high: 0 };
+      const bandEase = Math.min(1, dt * 14);
+      this.bands.low += (rawBands.low - this.bands.low) * bandEase;
+      this.bands.mid += (rawBands.mid - this.bands.mid) * bandEase;
+      this.bands.high += (rawBands.high - this.bands.high) * bandEase;
+
+      const bpm = state.track ? state.track.bpm : 90;
+      const beatDur = 60 / bpm;
+      if ((state.mode === 'PLAYING' || state.mode === 'COUNTDOWN' || state.mode === 'FINISHING') && state.track) {
+        const mod = ((state.songTime % beatDur) + beatDur) % beatDur;
+        this.beatPulse = Math.pow(1 - mod / beatDur, 3.0);
+      } else {
+        const idlePhase = (nowSec % beatDur) / beatDur;
+        this.beatPulse = Math.pow(1 - idlePhase, 3.5) * 0.45;
+      }
+
+      // Smoothly ease sky hue across sections & key modulations (shortest circular arc)
+      const targetHue = this._computeTargetHue(state);
+      let hueDiff = targetHue - this.currentHue;
+      if (hueDiff > 180) hueDiff -= 360;
+      if (hueDiff < -180) hueDiff += 360;
+      this.currentHue = (this.currentHue + hueDiff * Math.min(1, dt * 1.8) + 360) % 360;
+
+      // Smoothly fade highway out during FINISHING / RESULTS to reveal full swaying garden
+      const targetHwAlpha = (state.mode === 'FINISHING' || state.mode === 'RESULTS' || state.mode === 'MENU') ? 0.0 : 1.0;
+      this.highwayAlpha += (targetHwAlpha - this.highwayAlpha) * Math.min(1, dt * 2.2);
+
+      const targetBloom = state.mode === 'MENU' ? 3.2 : state.bloomLayer;
+      this.smoothBloom += (targetBloom - this.smoothBloom) * Math.min(1, dt * 4.5);
+      this.wiltVignette = Math.max(0, this.wiltVignette - dt * 1.45);
+
+      const hue = this.currentHue;
+      const bloomNorm = Math.max(0, Math.min(1, this.smoothBloom / 5));
+      const low = this.bands.low;
+      const mid = this.bands.mid;
+      const high = this.bands.high;
+
+      // 1. Deep Bioluminescent Sky
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+      skyGrad.addColorStop(0, `hsl(${hue}, 44%, ${4 + bloomNorm * 4 + low * 2.5}%)`);
+      skyGrad.addColorStop(0.55, `hsl(${(hue + 22) % 360}, 46%, ${6 + bloomNorm * 6 + mid * 3.2}%)`);
+      skyGrad.addColorStop(1, `hsl(${(hue + 38) % 360}, 40%, ${8 + bloomNorm * 5 + low * 2.5}%)`);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Real-Spectrum Aurora (mid-band drives ribbon luminance)
+      this._drawAurora(ctx, W, H, nowSec, hue, bloomNorm, low, mid);
+
+      // 3. Stars (high-band amplifies twinkle)
+      for (let i = 0; i < this.stars.length; i++) {
+        const s = this.stars[i];
+        const tw = 0.30 + 0.70 * (0.5 + 0.5 * Math.sin(nowSec * s.speed + s.phase));
+        ctx.fillStyle = `rgba(220, 240, 255, ${Math.min(1, tw * (0.42 + bloomNorm * 0.35 + high * 0.45))})`;
+        ctx.beginPath();
+        ctx.arc(s.x * W, s.y * H, s.r * (1 + high * 0.35), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. Fireflies (high-band drives glow & sparkle radius)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < this.fireflies.length; i++) {
+        const f = this.fireflies[i];
+        f.x += f.vx * dt;
+        f.y += f.vy * dt * (0.7 + bloomNorm * 0.8 + high * 0.4);
+        if (f.y < 0.05) { f.y = 0.96; f.x = Math.random(); }
+        if (f.x < 0) f.x = 1;
+        if (f.x > 1) f.x = 0;
+
+        const glow = 0.32 + 0.68 * (0.5 + 0.5 * Math.sin(nowSec * 2.2 + f.phase));
+        const rad = f.r * (1.15 + this.beatPulse * 0.25 + bloomNorm * 0.45 + high * 0.95);
+        const fx = f.x * W;
+        const fy = f.y * H;
+
+        const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, rad * 3.5);
+        g.addColorStop(0, f.color);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = Math.min(1, glow * (0.24 + bloomNorm * 0.42 + high * 0.55));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(fx, fy, rad * 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 5. Meadow Hills (low-band drives horizon bioluminescent ground glow)
+      this._drawHills(ctx, W, H, hue, bloomNorm, low);
+
+      // 6. Glowing Flowers (low-band drives bloom pulse, high-band drives stamen star glint)
+      this._updateAndDrawFlowers(ctx, dt, nowSec, bloomNorm, low, high);
+
+      // 7. Echo Mycelium Strands (combo phrase constellation between bloomed flowers)
+      this._updateAndDrawMycelium(ctx, dt, nowSec, mid);
+
+      // 8. Full-Garden Modulation Surge Waves
+      this._updateAndDrawBloomWaves(ctx, dt);
+
+      // 9. Rhythm Highway, Beat Grid, Double-Note Connectors & Fill Diamonds
+      if (this.highwayAlpha > 0.01 && state.mode !== 'MENU') {
+        this._drawHighway(ctx, dt, state);
+      }
+
+      // 10. Particles & Hit Rings
+      this._updateAndDrawParticles(ctx, dt);
+      this._updateAndDrawRings(ctx, dt);
+
+      // 11. Combo, Popups & Layer Banner
+      if (state.mode !== 'MENU' && state.mode !== 'RESULTS') {
+        this._drawOverlayEffects(ctx, dt, state);
+      }
+
+      // 12. Wilt Vignette
+      if (this.wiltVignette > 0.01) {
+        const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.max(W, H) * 0.72);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, `rgba(180, 35, 78, ${this.wiltVignette * 0.35})`);
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    _drawAurora(ctx, W, H, nowSec, hue, bloomNorm, low, mid) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      const pulseRad = Math.max(W, H) * (0.46 + low * 0.14 + this.beatPulse * 0.05 + bloomNorm * 0.12);
+      const rg = ctx.createRadialGradient(W * 0.5, H * 0.62, 10, W * 0.5, H * 0.62, pulseRad);
+      rg.addColorStop(0, `hsla(${hue}, 86%, 54%, ${0.06 + bloomNorm * 0.10 + low * 0.11})`);
+      rg.addColorStop(0.5, `hsla(${(hue + 55) % 360}, 78%, 44%, ${0.03 + bloomNorm * 0.06 + mid * 0.09})`);
+      rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, W, H);
+
+      if (bloomNorm > 0.2 || mid > 0.18) {
+        const ribbonAlpha = Math.min(0.46, Math.max(0.03, (bloomNorm * 0.22) + (mid * 0.26)));
+        for (let r = 0; r < 2; r++) {
+          ctx.beginPath();
+          const baseY = H * (0.19 + r * 0.13);
+          ctx.moveTo(0, baseY);
+          for (let x = 0; x <= W; x += 48) {
+            const amp = 28 + bloomNorm * 22 + mid * 34;
+            const y = baseY + Math.sin(x * 0.004 + nowSec * (0.5 + r * 0.25) + r * 2) * amp;
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(W, baseY + 140);
+          ctx.lineTo(0, baseY + 140);
+          ctx.closePath();
+
+          const ag = ctx.createLinearGradient(0, baseY - 40, 0, baseY + 140);
+          const rHue = (hue + r * 72 + nowSec * 8) % 360;
+          ag.addColorStop(0, 'rgba(0,0,0,0)');
+          ag.addColorStop(0.45, `hsla(${rHue}, 92%, 64%, ${ribbonAlpha})`);
+          ag.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = ag;
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawHills(ctx, W, H, hue, bloomNorm, low) {
+      // Low-band horizon underglow rising behind hills
+      if (low > 0.04 || bloomNorm > 0.2) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const hg = ctx.createLinearGradient(0, H - 150, 0, H);
+        hg.addColorStop(0, 'rgba(0,0,0,0)');
+        hg.addColorStop(1, `hsla(${(hue + 14) % 360}, 85%, 52%, ${0.06 + low * 0.22 + bloomNorm * 0.06})`);
+        ctx.fillStyle = hg;
+        ctx.fillRect(0, H - 150, W, 150);
+        ctx.restore();
+      }
+
+      ctx.fillStyle = `hsl(${hue}, 30%, ${6 + bloomNorm * 3 + low * 2.5}%)`;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 36) {
+        const nx = x / Math.max(1, W);
+        const y = H - 56 - Math.sin(nx * Math.PI * 2.1 + 0.5) * 28 - Math.cos(nx * Math.PI) * 14;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = `hsl(${hue}, 34%, ${4 + bloomNorm * 2 + low * 1.8}%)`;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 28) {
+        ctx.lineTo(x, this._meadowY(x));
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    _updateAndDrawFlowers(ctx, dt, nowSec, bloomNorm, low, high) {
+      for (let i = 0; i < this.flowers.length; i++) {
+        const f = this.flowers[i];
+        if (!f.wilted) {
+          f.growth += (f.targetGrowth - f.growth) * Math.min(1, dt * 4.2);
+          f.health = Math.min(1, f.health + dt * 0.8);
+        } else {
+          f.health = Math.max(0.18, f.health - dt * 1.4);
+          f.growth = Math.max(0.42, f.growth - dt * 0.25);
+        }
+        f.waveBoost = Math.max(0, f.waveBoost - dt * 1.25);
+
+        const sway = Math.sin(nowSec * f.swaySpeed + f.swayPhase) * (9 + bloomNorm * 5) * f.health;
+        const droop = (1 - f.health) * 34;
+        const curH = f.stemHeight * f.growth;
+
+        const sx = f.x;
+        const sy = f.baseY + 8;
+        const tipX = sx + f.lean * f.growth + sway;
+        const tipY = sy - curH + droop;
+        const cpX = sx + f.lean * 0.35 + sway * 0.4;
+        const cpY = sy - curH * 0.55;
+
+        // Store live tip coordinates for Echo Mycelium strands
+        f.tipX = tipX;
+        f.tipY = tipY;
+
+        ctx.save();
+        ctx.strokeStyle = f.wilted
+          ? `rgba(88, 102, 134, ${0.45 * f.health + 0.2})`
+          : `rgba(74, 212, 178, ${0.38 + f.health * 0.38})`;
+        ctx.lineWidth = Math.max(1.4, 2.6 * f.growth);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(cpX, cpY, tipX, tipY);
+        ctx.stroke();
+
+        if (f.growth > 0.35) {
+          const lx = (sx + cpX * 2 + tipX) * 0.25;
+          const ly = (sy + cpY * 2 + tipY) * 0.25;
+          ctx.fillStyle = f.wilted ? 'rgba(72, 84, 114, 0.38)' : 'rgba(66, 224, 185, 0.34)';
+          for (let side = -1; side <= 1; side += 2) {
+            ctx.beginPath();
+            ctx.ellipse(lx + side * 9 * f.growth, ly, 10 * f.growth, 4 * f.growth, side * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        if (f.growth > 0.15) {
+          // Real low-band energy + beat pulse + modulation wave drive blossom scale
+          const pulseScale = 1 + (f.wilted ? 0 : (low * 0.22 + this.beatPulse * 0.08 + f.waveBoost * 0.28));
+          const r = f.headSize * Math.min(1.15, f.growth * 1.1) * pulseScale * (0.65 + 0.35 * f.health);
+
+          ctx.translate(tipX, tipY);
+          ctx.rotate(sway * 0.012 + (1 - f.health) * 0.45);
+
+          if (!f.wilted) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const auraR = r * (2.5 + low * 1.1 + f.waveBoost * 1.2);
+            const ag = ctx.createRadialGradient(0, 0, 0, 0, 0, auraR);
+            ag.addColorStop(0, f.color);
+            ag.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.globalAlpha = Math.min(0.75, 0.24 + bloomNorm * 0.16 + low * 0.18 + f.waveBoost * 0.25);
+            ctx.fillStyle = ag;
+            ctx.beginPath();
+            ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          const petalAlpha = f.wilted ? 0.32 : 0.78;
+          ctx.fillStyle = f.wilted ? '#667598' : f.color;
+          ctx.globalAlpha = petalAlpha;
+
+          for (let p = 0; p < f.petalCount; p++) {
+            const ang = (Math.PI * 2 * p) / f.petalCount + nowSec * (f.wilted ? 0 : 0.12);
+            ctx.save();
+            ctx.rotate(ang);
+            ctx.beginPath();
+            if (f.species === 0) {
+              ctx.moveTo(0, 0);
+              ctx.quadraticCurveTo(r * 0.42, -r * 0.55, 0, -r * 1.25);
+              ctx.quadraticCurveTo(-r * 0.42, -r * 0.55, 0, 0);
+            } else if (f.species === 1) {
+              ctx.ellipse(0, -r * 0.62, r * 0.36, r * 0.62, 0, 0, Math.PI * 2);
+            } else if (f.species === 2) {
+              ctx.arc(0, -r * 0.55, r * 0.46, 0, Math.PI * 2);
+            } else {
+              ctx.moveTo(0, 0);
+              ctx.lineTo(r * 0.24, -r * 0.55);
+              ctx.lineTo(0, -r * 1.32);
+              ctx.lineTo(-r * 0.24, -r * 0.55);
+              ctx.closePath();
+            }
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Bright stamen core + high-band crystalline star glint
+          ctx.globalAlpha = f.wilted ? 0.4 : 0.96;
+          ctx.fillStyle = f.wilted ? '#98a6c4' : '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (!f.wilted && (high > 0.14 || f.waveBoost > 0.1)) {
+            const glintR = r * (0.45 + high * 0.95 + f.waveBoost * 0.65);
+            ctx.strokeStyle = '#ffffff';
+            ctx.globalAlpha = Math.min(0.85, high * 0.85 + f.waveBoost * 0.6);
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(-glintR, 0);
+            ctx.lineTo(glintR, 0);
+            ctx.moveTo(0, -glintR);
+            ctx.lineTo(0, glintR);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    _updateAndDrawMycelium(ctx, dt, nowSec, mid) {
+      if (this.myceliumLinks.length === 0) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let i = this.myceliumLinks.length - 1; i >= 0; i--) {
+        const l = this.myceliumLinks[i];
+        l.life -= dt * (l.breaking ? 18.0 : 0.65);
+        if (l.life <= 0 || l.a.wilted || l.b.wilted) {
+          this.myceliumLinks.splice(i, 1);
+          continue;
+        }
+        const ratio = Math.max(0, Math.min(1, l.life / l.maxLife));
+        const mx = (l.a.tipX + l.b.tipX) * 0.5;
+        const my = Math.min(l.a.tipY, l.b.tipY) - l.arcLift + Math.sin(nowSec * 2 + i) * 6;
+
+        ctx.strokeStyle = l.color;
+        ctx.globalAlpha = ratio * (0.20 + mid * 0.32);
+        ctx.lineWidth = 1.2 + mid * 1.1;
+        ctx.beginPath();
+        ctx.moveTo(l.a.tipX, l.a.tipY);
+        ctx.quadraticCurveTo(mx, my, l.b.tipX, l.b.tipY);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    _updateAndDrawBloomWaves(ctx, dt) {
+      if (this.bloomWaves.length === 0) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = this.bloomWaves.length - 1; i >= 0; i--) {
+        const w = this.bloomWaves[i];
+        w.r += (w.maxR - w.r) * Math.min(1, dt * 2.8);
+        w.alpha -= dt * 0.65;
+        if (w.alpha <= 0.01) {
+          this.bloomWaves.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = w.color;
+        ctx.globalAlpha = w.alpha;
+        ctx.lineWidth = 4.0 * w.alpha + 1.0;
+        ctx.beginPath();
+        ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    _drawHighway(ctx, dt, state) {
+      const hw = this.highway;
+      const H = this.height;
+      const beatDur = 60 / state.track.bpm;
+      const scrollTime = state.difficulty.scrollBeats * beatDur;
+      const travelDist = hw.hitY - hw.topY;
+      const songTime = state.songTime;
+      const hAlpha = this.highwayAlpha;
+
+      ctx.save();
+      ctx.globalAlpha = hAlpha;
+
+      const deckGrad = ctx.createLinearGradient(0, hw.topY, 0, H);
+      deckGrad.addColorStop(0, 'rgba(5, 9, 22, 0.34)');
+      deckGrad.addColorStop(0.22, 'rgba(6, 11, 26, 0.64)');
+      deckGrad.addColorStop(1, 'rgba(5, 9, 22, 0.80)');
+      ctx.fillStyle = deckGrad;
+      drawRoundedRect(ctx, hw.left - 6, hw.topY - 6, hw.width + 12, H - hw.topY + 20, 18);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(140, 215, 255, ${0.18 + this.beatPulse * 0.14})`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Beat & Measure Grid Lines scrolling in lockstep with BPM
+      const currentBeat = songTime / beatDur;
+      const firstBeat = Math.max(0, Math.floor(currentBeat));
+      const lastBeat = Math.min(state.track.bars * 4, Math.ceil(currentBeat + state.difficulty.scrollBeats));
+      for (let b = firstBeat; b <= lastBeat; b++) {
+        const dtBeat = b * beatDur - songTime;
+        const progress = 1 - dtBeat / scrollTime;
+        if (progress < 0 || progress > 1.04) continue;
+        const gy = hw.topY + progress * travelDist;
+        const isMeasure = (b % 4 === 0);
+        ctx.strokeStyle = isMeasure ? 'rgba(190, 232, 255, 0.24)' : 'rgba(255, 255, 255, 0.075)';
+        ctx.lineWidth = isMeasure ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(hw.left + 2, gy);
+        ctx.lineTo(hw.left + hw.width - 2, gy);
+        ctx.stroke();
+      }
+
+      // Lane Dividers & Active Beams
+      for (let i = 0; i < 4; i++) {
+        const lx = hw.left + i * hw.laneWidth;
+        if (i > 0) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(lx, hw.topY);
+          ctx.lineTo(lx, H);
+          ctx.stroke();
+        }
+
+        this.laneFlash[i] = Math.max(0, this.laneFlash[i] - dt * 4.5);
+        const beamAmt = Math.max(this.laneFlash[i] * 0.42, this.laneHeld[i] ? 0.22 : 0);
+        if (beamAmt > 0.01) {
+          const bg = ctx.createLinearGradient(0, hw.hitY, 0, hw.topY);
+          bg.addColorStop(0, LANE_COLORS[i]);
+          bg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = beamAmt * hAlpha;
+          ctx.fillStyle = bg;
+          ctx.fillRect(lx + 1, hw.topY, hw.laneWidth - 2, hw.hitY - hw.topY + 18);
+          ctx.globalAlpha = hAlpha;
+        }
+      }
+
+      // Judgment Line
+      const lineGrad = ctx.createLinearGradient(hw.left, 0, hw.left + hw.width, 0);
+      lineGrad.addColorStop(0, '#4ef2d2');
+      lineGrad.addColorStop(0.35, '#b87cff');
+      lineGrad.addColorStop(0.68, '#ff6fa5');
+      lineGrad.addColorStop(1, '#ffd166');
+      ctx.strokeStyle = lineGrad;
+      ctx.lineWidth = 2.6 + this.beatPulse * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(hw.left, hw.hitY);
+      ctx.lineTo(hw.left + hw.width, hw.hitY);
+      ctx.stroke();
+
+      // Receptors & Key Labels
+      for (let i = 0; i < 4; i++) {
+        const cx = hw.left + (i + 0.5) * hw.laneWidth;
+        const cy = hw.hitY;
+        const active = this.laneHeld[i] || this.laneFlash[i] > 0.2;
+        const r = Math.min(26, hw.laneWidth * 0.31) * (active ? 1.12 : 1.0 + this.beatPulse * 0.04);
+
+        ctx.fillStyle = active ? 'rgba(255,255,255,0.16)' : 'rgba(10, 18, 38, 0.72)';
+        ctx.strokeStyle = LANE_COLORS[i];
+        ctx.lineWidth = active ? 3 : 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = active ? '#ffffff' : 'rgba(205, 224, 248, 0.72)';
+        ctx.font = `700 ${Math.max(12, Math.floor(hw.laneWidth * 0.16))}px Inter, system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(LANE_LABELS[i], cx, cy + r + 20);
+      }
+
+      // Collect Visible Falling Notes (for Chord Connectors + Fill Highlights)
+      const noteW = hw.laneWidth * 0.74;
+      const noteH = 18;
+      const visible = [];
+
+      for (let i = 0; i < state.notes.length; i++) {
+        const n = state.notes[i];
+        if (n.hit || n.missed) continue;
+        const dtNote = n.time - songTime;
+        if (dtNote > scrollTime + 0.06) break;
+        if (dtNote < -0.28) continue;
+        const progress = 1 - dtNote / scrollTime;
+        visible.push({
+          n,
+          nx: hw.left + (n.lane + 0.5) * hw.laneWidth,
+          ny: hw.topY + progress * travelDist
+        });
+      }
+
+      // Draw luminous horizontal connector bar between simultaneous double-notes (Chords)
+      for (let i = 0; i < visible.length - 1; i++) {
+        const a = visible[i];
+        const b = visible[i + 1];
+        if (Math.abs(a.n.time - b.n.time) < 0.005) {
+          const leftX = Math.min(a.nx, b.nx);
+          const rightX = Math.max(a.nx, b.nx);
+          ctx.save();
+          ctx.globalAlpha = 0.62 * hAlpha;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3.2;
+          ctx.shadowColor = '#66ffe0';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(leftX, a.ny);
+          ctx.lineTo(rightX, b.ny);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Draw individual notes
+      for (let i = 0; i < visible.length; i++) {
+        const { n, nx, ny } = visible[i];
+        const color = LANE_COLORS[n.lane];
+        const isFill = n.source === 'fill';
+
+        const tailH = Math.min(34, travelDist * 0.065);
+        const tg = ctx.createLinearGradient(0, ny - tailH, 0, ny);
+        tg.addColorStop(0, 'rgba(0,0,0,0)');
+        tg.addColorStop(1, color);
+        ctx.globalAlpha = 0.34 * hAlpha;
+        ctx.fillStyle = tg;
+        ctx.fillRect(nx - noteW * 0.36, ny - tailH, noteW * 0.72, tailH);
+
+        ctx.globalAlpha = (n.accent ? 0.42 : 0.28) * hAlpha;
+        ctx.fillStyle = isFill ? '#ffd166' : (n.accent ? '#ffffff' : color);
+        drawRoundedRect(ctx, nx - noteW / 2 - 4, ny - noteH / 2 - 4, noteW + 8, noteH + 8, 12);
+        ctx.fill();
+
+        ctx.globalAlpha = 0.96 * hAlpha;
+        ctx.fillStyle = color;
+        drawRoundedRect(ctx, nx - noteW / 2, ny - noteH / 2, noteW, noteH, 9);
+        ctx.fill();
+
+        if (n.accent || isFill) {
+          ctx.strokeStyle = isFill ? '#fff3c4' : 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = isFill ? 2.0 : 1.6;
+          ctx.stroke();
+        }
+
+        if (isFill) {
+          // Crisp central diamond highlight signaling an incoming section transition Fill
+          const dr = 7.5;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(nx, ny - dr);
+          ctx.lineTo(nx + dr, ny);
+          ctx.lineTo(nx, ny + dr);
+          ctx.lineTo(nx - dr, ny);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#ffffff';
+          drawRoundedRect(ctx, nx - noteW * 0.36, ny - 3, noteW * 0.72, 6, 3);
+          ctx.fill();
+        }
+        ctx.globalAlpha = hAlpha;
+      }
+
+      ctx.restore();
+    }
+
+    _updateAndDrawParticles(ctx, dt) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          this.particles.splice(i, 1);
+          continue;
+        }
+        p.vy += p.gravity * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        if (p.petal) {
+          ctx.ellipse(p.x, p.y, p.r * 1.5, p.r * 0.85, Math.atan2(p.vy, p.vx), 0, Math.PI * 2);
+        } else {
+          ctx.arc(p.x, p.y, p.r * (0.5 + 0.5 * alpha), 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _updateAndDrawRings(ctx, dt) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = this.rings.length - 1; i >= 0; i--) {
+        const r = this.rings[i];
+        r.r += (r.maxR - r.r) * Math.min(1, dt * 11);
+        r.alpha -= dt * 2.8;
+        if (r.alpha <= 0.02) {
+          this.rings.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = r.color;
+        ctx.globalAlpha = r.alpha;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    _drawOverlayEffects(ctx, dt, state) {
+      const cx = this.highway.left + this.highway.width / 2;
+
+      if (state.combo >= 2 && this.highwayAlpha > 0.15) {
+        const comboScale = 1 + Math.min(0.24, this.beatPulse * 0.14);
+        ctx.save();
+        ctx.translate(cx, this.highway.topY + (this.highway.hitY - this.highway.topY) * 0.34);
+        ctx.scale(comboScale, comboScale);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        ctx.font = '900 44px Inter, system-ui, sans-serif';
+        ctx.fillStyle = state.bloomLayer >= 5 ? '#ffd166' : '#ffffff';
+        ctx.globalAlpha = 0.92 * this.highwayAlpha;
+        ctx.fillText(String(state.combo), 0, 0);
+
+        ctx.font = '700 11px Inter, system-ui, sans-serif';
+        ctx.fillStyle = state.bloomLayer >= 5 ? '#ffe79e' : '#9ed4f5';
+        ctx.globalAlpha = 0.85 * this.highwayAlpha;
+        ctx.fillText(state.bloomLayer >= 5 ? 'FULL BLOOM COMBO' : 'COMBO', 0, 28);
+        ctx.restore();
+      }
+
+      for (let i = this.popups.length - 1; i >= 0; i--) {
+        const pop = this.popups[i];
+        pop.life -= dt;
+        if (pop.life <= 0) {
+          this.popups.splice(i, 1);
+          continue;
+        }
+        const t = 1 - pop.life / pop.maxLife;
+        const scale = t < 0.15 ? 0.8 + (t / 0.15) * 0.32 : 1.12 - t * 0.14;
+        ctx.save();
+        ctx.translate(pop.x, pop.y - t * 24);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = Math.min(1, pop.life * 3);
+        ctx.font = '800 22px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, 0, 0);
+        if (pop.sub) {
+          ctx.font = '700 10px Inter, system-ui, sans-serif';
+          ctx.fillStyle = 'rgba(220, 236, 255, 0.78)';
+          ctx.fillText(pop.sub, 0, 17);
+        }
+        ctx.restore();
+      }
+
+      if (this.layerBanner) {
+        this.layerBanner.life -= dt;
+        if (this.layerBanner.life <= 0) {
+          this.layerBanner = null;
+        } else {
+          const b = this.layerBanner;
+          const alpha = Math.min(1, b.life * 2.2) * Math.min(1, (b.maxLife - b.life) * 8);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = '800 13px Inter, system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = b.color;
+          ctx.fillText(b.text, cx, this.highway.topY + 24);
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  /* =========================================================================
+   * 6. GAME CONTROLLER & CALIBRATION / UI WIRING
+   * ========================================================================= */
+  class EchoBloomGame {
+    constructor() {
+      this.settings = Storage.loadSettings();
+      this.audio = new AudioEngine();
+      this.audio.setVolume(this.settings.volume / 100);
+      this.audio.setMuted(this.settings.muted);
+      this.audio.setUserOffsetMs(this.settings.offsetMs);
+
+      this.renderer = new GardenRenderer(document.getElementById('gameCanvas'));
+
+      this.selectedTrackIdx = 0;
+      this.selectedDiffId = 'normal';
+
+      this.state = {
+        mode: 'MENU', // MENU | COUNTDOWN | PLAYING | PAUSED | RESUMING | FINISHING | RESULTS
+        track: TRACKS[0],
+        difficulty: DIFFICULTIES.normal,
+        notes: [],
+        songTime: 0,
+        currentBar: 0,
+        audioBands: { low: 0, mid: 0, high: 0 },
+        score: 0,
+        combo: 0,
+        maxCombo: 0,
+        blooms: 0,
+        bloomEnergy: 14,
+        bloomLayer: 1,
+        judgments: { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 },
+        hitErrorsMs: [],
+        lastCountdownLabel: '',
+        resumeEndTime: 0,
+        lastResumeLabel: '',
+        modulationTriggered: false,
+        suggestedOffsetDelta: 0,
+        lastResultMeta: null
+      };
+
+      this.isResumingAudio = false;
+      this.activePointers = new Map();
+      this.lastFrameTime = performance.now();
+
+      this._cacheDom();
+      this._syncSettingsUi();
+      this._renderTrackCards();
+      this._bindEvents();
+      this._loop(performance.now());
+    }
+
+    _cacheDom() {
+      this.dom = {
+        hud: document.getElementById('hud'),
+        hudTrackName: document.getElementById('hudTrackName'),
+        hudDiffBadge: document.getElementById('hudDiffBadge'),
+        hudSectionBadge: document.getElementById('hudSectionBadge'),
+        progressFill: document.getElementById('progressFill'),
+        hudScore: document.getElementById('hudScore'),
+        hudAcc: document.getElementById('hudAcc'),
+        stemPills: Array.from(document.querySelectorAll('.stem-pill')),
+        countdownOverlay: document.getElementById('countdownOverlay'),
+        countdownText: document.getElementById('countdownText'),
+        countdownSub: document.getElementById('countdownSub'),
+        menuOverlay: document.getElementById('menuOverlay'),
+        pauseOverlay: document.getElementById('pauseOverlay'),
+        pauseTrackInfo: document.getElementById('pauseTrackInfo'),
+        resultsOverlay: document.getElementById('resultsOverlay'),
+        trackGrid: document.getElementById('trackGrid'),
+        diffBtns: Array.from(document.querySelectorAll('.diff-btn')),
+        startBtn: document.getElementById('startBtn'),
+        pauseBtn: document.getElementById('pauseBtn'),
+        muteBtn: document.getElementById('muteBtn'),
+        volumeSlider: document.getElementById('volumeSlider'),
+        menuOffsetSlider: document.getElementById('menuOffsetSlider'),
+        menuOffsetVal: document.getElementById('menuOffsetVal'),
+        menuOffsetReset: document.getElementById('menuOffsetReset'),
+        pauseOffsetSlider: document.getElementById('pauseOffsetSlider'),
+        pauseOffsetVal: document.getElementById('pauseOffsetVal'),
+        pauseOffsetReset: document.getElementById('pauseOffsetReset'),
+        resumeBtn: document.getElementById('resumeBtn'),
+        restartFromPauseBtn: document.getElementById('restartFromPauseBtn'),
+        menuFromPauseBtn: document.getElementById('menuFromPauseBtn'),
+        replayBtn: document.getElementById('replayBtn'),
+        backMenuBtn: document.getElementById('backMenuBtn'),
+        resTrackMeta: document.getElementById('resTrackMeta'),
+        resHeadline: document.getElementById('resHeadline'),
+        resNewBest: document.getElementById('resNewBest'),
+        resRankOrb: document.getElementById('resRankOrb'),
+        resScore: document.getElementById('resScore'),
+        resAcc: document.getElementById('resAcc'),
+        resCombo: document.getElementById('resCombo'),
+        resBlooms: document.getElementById('resBlooms'),
+        resPerfect: document.getElementById('resPerfect'),
+        resGreat: document.getElementById('resGreat'),
+        resGood: document.getElementById('resGood'),
+        resMiss: document.getElementById('resMiss'),
+        resAvgTiming: document.getElementById('resAvgTiming'),
+        resEarlyLate: document.getElementById('resEarlyLate'),
+        applyOffsetBtn: document.getElementById('applyOffsetBtn'),
+        admireBtn: document.getElementById('admireBtn'),
+        savePngBtn: document.getElementById('savePngBtn'),
+        backToResultsBtn: document.getElementById('backToResultsBtn')
+      };
+    }
+
+    _syncSettingsUi() {
+      const ms = this.settings.offsetMs;
+      const label = `${ms > 0 ? '+' : ''}${ms} ms`;
+      this.dom.menuOffsetSlider.value = String(ms);
+      this.dom.pauseOffsetSlider.value = String(ms);
+      this.dom.menuOffsetVal.textContent = label;
+      this.dom.pauseOffsetVal.textContent = label;
+
+      this.dom.volumeSlider.value = String(this.settings.volume);
+      this.dom.muteBtn.textContent = this.settings.muted ? 'MUTED' : 'SOUND';
+      this.dom.muteBtn.classList.toggle('muted', this.settings.muted);
+    }
+
+    _updateOffset(ms) {
+      const clamped = Math.max(-200, Math.min(200, Math.round(ms)));
+      this.settings.offsetMs = clamped;
+      this.audio.setUserOffsetMs(clamped);
+      Storage.saveSettings(this.settings);
+      this._syncSettingsUi();
+    }
+
+    _renderTrackCards() {
+      const grid = this.dom.trackGrid;
+      grid.innerHTML = '';
+      TRACKS.forEach((track, idx) => {
+        const best = Storage.getBest(track.id, this.selectedDiffId);
+        const card = document.createElement('button');
+        card.className = 'track-card' + (idx === this.selectedTrackIdx ? ' selected' : '');
+        card.style.setProperty('--accent', track.accent);
+        card.innerHTML = `
+          <div class="track-top">
+            <span class="track-name">${track.title}</span>
+            <span class="track-bpm">${track.bpm} BPM</span>
+          </div>
+          <div class="track-meta">${track.mode} • ${formatDuration(getTrackDuration(track))}<br>${track.mood}</div>
+          <div class="track-best">
+            <span>${best ? `Best: ${best.score.toLocaleString()}` : 'No Record Yet'}</span>
+            ${best ? `<span class="rank-chip rank-${best.rank}">${best.rank}</span>` : '<span class="rank-chip">--</span>'}
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          this.selectedTrackIdx = idx;
+          this.state.track = track;
+          this._renderTrackCards();
+          this.audio.playMenuPreview(track);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    _bindEvents() {
+      window.addEventListener('resize', () => this.renderer.resize());
+
+      // Auto-pause when tab is backgrounded to prevent chain Misses
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && this.state.mode === 'PLAYING') {
+          this.togglePause();
+        }
+      });
+
+      this.dom.diffBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.selectedDiffId = btn.dataset.diff;
+          this.dom.diffBtns.forEach(b => b.classList.toggle('selected', b === btn));
+          this._renderTrackCards();
+        });
+      });
+
+      this.dom.menuOffsetSlider.addEventListener('input', (e) => this._updateOffset(Number(e.target.value)));
+      this.dom.pauseOffsetSlider.addEventListener('input', (e) => this._updateOffset(Number(e.target.value)));
+      this.dom.menuOffsetReset.addEventListener('click', () => this._updateOffset(0));
+      this.dom.pauseOffsetReset.addEventListener('click', () => this._updateOffset(0));
+
+      this.dom.startBtn.addEventListener('click', () => this.startGame());
+      this.dom.pauseBtn.addEventListener('click', () => this.togglePause());
+      this.dom.resumeBtn.addEventListener('click', () => this.togglePause());
+      this.dom.restartFromPauseBtn.addEventListener('click', () => this.startGame());
+      this.dom.menuFromPauseBtn.addEventListener('click', () => this.returnToMenu());
+      this.dom.replayBtn.addEventListener('click', () => this.startGame());
+      this.dom.backMenuBtn.addEventListener('click', () => this.returnToMenu());
+
+      this.dom.applyOffsetBtn.addEventListener('click', () => {
+        const delta = this.state.suggestedOffsetDelta;
+        if (!delta) return;
+        this._updateOffset(this.settings.offsetMs + delta);
+        this.state.suggestedOffsetDelta = 0;
+        this.dom.applyOffsetBtn.textContent = `Applied (${this.settings.offsetMs > 0 ? '+' : ''}${this.settings.offsetMs}ms)`;
+        this.dom.applyOffsetBtn.disabled = true;
+      });
+
+      this.dom.admireBtn.addEventListener('click', () => {
+        this.dom.resultsOverlay.classList.add('hidden');
+        this.dom.backToResultsBtn.style.display = 'inline-flex';
+      });
+
+      this.dom.backToResultsBtn.addEventListener('click', () => {
+        this.dom.backToResultsBtn.style.display = 'none';
+        this.dom.resultsOverlay.classList.remove('hidden');
+      });
+
+      this.dom.savePngBtn.addEventListener('click', () => this.saveGardenPng());
+
+      this.dom.muteBtn.addEventListener('click', () => this.toggleMute());
+      this.dom.volumeSlider.addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        this.settings.volume = v;
+        this.audio.setVolume(v / 100);
+        if (v > 0 && this.settings.muted) {
+          this.settings.muted = false;
+          this.audio.setMuted(false);
+        }
+        Storage.saveSettings(this.settings);
+        this._syncSettingsUi();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'KeyM') {
+          e.preventDefault();
+          this.toggleMute();
+          return;
+        }
+        if (e.code === 'Escape' || e.code === 'KeyP') {
+          if (this.state.mode === 'PLAYING' || this.state.mode === 'PAUSED' || this.state.mode === 'RESUMING') {
+            e.preventDefault();
+            this.togglePause();
+          }
+          return;
+        }
+
+        const lane = LANE_KEYS.indexOf(e.code);
+        if (lane !== -1) {
+          if (this.state.mode === 'PLAYING' || this.state.mode === 'COUNTDOWN') {
+            e.preventDefault();
+            if (!e.repeat) {
+              this.renderer.laneHeld[lane] = true;
+              this.handleLanePress(lane);
+            }
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const lane = LANE_KEYS.indexOf(e.code);
+        if (lane !== -1) {
+          this.renderer.laneHeld[lane] = false;
+        }
+      });
+
+      const canvas = this.renderer.canvas;
+      canvas.addEventListener('pointerdown', (e) => {
+        if (this.state.mode !== 'PLAYING' && this.state.mode !== 'COUNTDOWN') return;
+        const lane = this._pointToLane(e.clientX, e.clientY);
+        if (lane !== -1) {
+          e.preventDefault();
+          this.activePointers.set(e.pointerId, lane);
+          this.renderer.laneHeld[lane] = true;
+          this.handleLanePress(lane);
+        }
+      });
+
+      const releasePointer = (e) => {
+        if (this.activePointers.has(e.pointerId)) {
+          const lane = this.activePointers.get(e.pointerId);
+          this.activePointers.delete(e.pointerId);
+          let stillHeld = false;
+          this.activePointers.forEach(l => { if (l === lane) stillHeld = true; });
+          if (!stillHeld) this.renderer.laneHeld[lane] = false;
+        }
+      };
+      window.addEventListener('pointerup', releasePointer);
+      window.addEventListener('pointercancel', releasePointer);
+    }
+
+    _pointToLane(clientX, clientY) {
+      const hw = this.renderer.highway;
+      if (clientY < hw.topY - 20) return -1;
+      const pad = this.renderer.width < 680 ? 32 : 12;
+      if (clientX < hw.left - pad || clientX > hw.left + hw.width + pad) return -1;
+      const clampedX = Math.max(hw.left, Math.min(hw.left + hw.width - 1, clientX));
+      return Math.min(3, Math.max(0, Math.floor((clampedX - hw.left) / hw.laneWidth)));
+    }
+
+    toggleMute() {
+      this.settings.muted = !this.settings.muted;
+      this.audio.setMuted(this.settings.muted);
+      Storage.saveSettings(this.settings);
+      this._syncSettingsUi();
+    }
+
+    async startGame() {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      const track = TRACKS[this.selectedTrackIdx];
+      const diff = DIFFICULTIES[this.selectedDiffId];
+
+      this.isResumingAudio = false;
+      this.state.track = track;
+      this.state.difficulty = diff;
+      this.state.notes = generateChart(track, diff);
+      this.state.songTime = -4 * (60 / track.bpm);
+      this.state.currentBar = 0;
+      this.state.score = 0;
+      this.state.combo = 0;
+      this.state.maxCombo = 0;
+      this.state.blooms = 0;
+      this.state.bloomEnergy = 14;
+      this.state.bloomLayer = 1;
+      this.state.judgments = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
+      this.state.hitErrorsMs = [];
+      this.state.lastCountdownLabel = '';
+      this.state.resumeEndTime = 0;
+      this.state.lastResumeLabel = '';
+      this.state.modulationTriggered = false;
+      this.state.suggestedOffsetDelta = 0;
+      this.state.mode = 'COUNTDOWN';
+
+      this.renderer.currentHue = track.skyHue;
+      this.renderer.clearGameplayGarden();
+      this.dom.menuOverlay.classList.add('hidden');
+      this.dom.pauseOverlay.classList.add('hidden');
+      this.dom.resultsOverlay.classList.add('hidden');
+      this.dom.backToResultsBtn.style.display = 'none';
+      this.dom.hud.classList.add('visible');
+      this.dom.pauseBtn.style.display = 'inline-flex';
+      this.dom.pauseBtn.textContent = 'PAUSE';
+      this.dom.countdownOverlay.classList.add('visible');
+
+      this.dom.hudTrackName.textContent = track.title;
+      this.dom.hudDiffBadge.textContent = diff.label.toUpperCase();
+      this.dom.hudSectionBadge.textContent = 'INTRO';
+      this._updateHud();
+      this._updateStemPills();
+
+      await this.audio.startTrack(track);
+    }
+
+    async togglePause() {
+      if (this.state.mode === 'PLAYING') {
+        this.state.mode = 'PAUSED';
+        await this.audio.pause();
+        this.dom.pauseTrackInfo.textContent = `${this.state.track.title} • ${this.state.difficulty.label}`;
+        this.dom.pauseOverlay.classList.remove('hidden');
+        this.dom.pauseBtn.textContent = 'RESUME';
+      } else if (this.state.mode === 'PAUSED') {
+        // Enter 1.2s 3-2-1 visual buffer while AudioContext stays suspended and songTime stays frozen
+        this.dom.pauseOverlay.classList.add('hidden');
+        this.dom.pauseBtn.textContent = 'PAUSE';
+        this.isResumingAudio = false;
+        this.state.mode = 'RESUMING';
+        this.state.resumeEndTime = performance.now() + 1200;
+        this.state.lastResumeLabel = '';
+        this.dom.countdownOverlay.classList.add('visible');
+      } else if (this.state.mode === 'RESUMING') {
+        // Allow canceling resume buffer cleanly back into PAUSED
+        this.dom.countdownOverlay.classList.remove('visible');
+        this.state.mode = 'PAUSED';
+        this.dom.pauseOverlay.classList.remove('hidden');
+        this.dom.pauseBtn.textContent = 'RESUME';
+      }
+    }
+
+    async returnToMenu() {
+      await this.audio.stop();
+      this.isResumingAudio = false;
+      this.state.mode = 'MENU';
+      this.dom.hud.classList.remove('visible');
+      this.dom.pauseOverlay.classList.add('hidden');
+      this.dom.resultsOverlay.classList.add('hidden');
+      this.dom.backToResultsBtn.style.display = 'none';
+      this.dom.countdownOverlay.classList.remove('visible');
+      this.dom.pauseBtn.style.display = 'none';
+      this.dom.pauseBtn.textContent = 'PAUSE';
+      this.dom.menuOverlay.classList.remove('hidden');
+      this.renderer.seedMenuGarden();
+      this._renderTrackCards();
+    }
+
+    handleLanePress(lane) {
+      this.renderer.laneFlash[lane] = Math.max(this.renderer.laneFlash[lane], 0.55);
+      if (this.state.mode !== 'PLAYING' && this.state.mode !== 'COUNTDOWN') return;
+
+      const songTime = this.audio.getSongTime();
+      const diff = this.state.difficulty;
+      let bestNote = null;
+      let bestAbs = Infinity;
+      let bestSigned = 0;
+
+      for (let i = 0; i < this.state.notes.length; i++) {
+        const n = this.state.notes[i];
+        if (n.hit || n.missed || n.lane !== lane) continue;
+        const signed = songTime - n.time;
+        const absDiff = Math.abs(signed);
+        const maxWin = signed > 0 ? diff.missAfter : diff.good;
+        if (absDiff <= maxWin && absDiff < bestAbs) {
+          bestAbs = absDiff;
+          bestSigned = signed;
+          bestNote = n;
+        }
+        if (n.time - songTime > diff.good + 0.05) break;
+      }
+
+      if (!bestNote) return;
+
+      let quality;
+      let timingHint = '';
+      if (bestAbs <= diff.perfect) {
+        quality = 'PERFECT';
+      } else if (bestAbs <= diff.great) {
+        quality = 'GREAT';
+        timingHint = bestSigned < 0 ? 'EARLY' : 'LATE';
+      } else {
+        quality = 'GOOD';
+        timingHint = bestSigned < 0 ? 'EARLY' : 'LATE';
+      }
+
+      bestNote.hit = true;
+      bestNote.judgment = quality;
+      this._registerHit(bestNote, quality, timingHint, bestSigned);
+    }
+
+    _registerHit(note, quality, timingHint, signedSec) {
+      const s = this.state;
+      s.judgments[quality]++;
+      s.hitErrorsMs.push(Math.round(signedSec * 1000));
+      s.combo++;
+      if (s.combo > s.maxCombo) s.maxCombo = s.combo;
+      s.blooms++;
+
+      const base = quality === 'PERFECT' ? 300 : quality === 'GREAT' ? 200 : 100;
+      const comboMult = 1 + Math.min(s.combo, 50) * 0.02;
+      const auraBonus = s.bloomLayer >= 5 ? 1.15 : 1.0;
+      s.score += Math.round(base * comboMult * auraBonus);
+
+      // Tuned arc: starting from 14, ~24-28 combo reaches Layer 5 (90) right around Build-to-Climax
+      const gain = quality === 'PERFECT' ? 3.2 : quality === 'GREAT' ? 2.4 : 1.5;
+      s.bloomEnergy = Math.min(100, s.bloomEnergy + gain);
+      this._syncBloomLayer(true);
+
+      this.audio.playHitChime(note.pitch, quality);
+      this.renderer.spawnHitEffect(note.lane, quality, timingHint);
+      this.renderer.spawnBloomFlower(note.lane, s.bloomLayer, s.combo);
+      this._updateHud();
+    }
+
+    _registerMiss(note) {
+      const s = this.state;
+      note.missed = true;
+      note.judgment = 'MISS';
+      s.judgments.MISS++;
+      s.combo = 0;
+
+      s.bloomEnergy = Math.max(0, s.bloomEnergy - 22);
+      this._syncBloomLayer(false);
+
+      this.audio.playWiltSfx();
+      this.renderer.triggerWilt();
+      this.renderer.addJudgmentPopup('MISS', '#ff5d7a');
+      this._updateHud();
+    }
+
+    _computeLayerFromEnergy(e) {
+      if (e >= 90) return 5; // Aura
+      if (e >= 68) return 4; // Melody
+      if (e >= 46) return 3; // Chords
+      if (e >= 26) return 2; // Bass
+      if (e >= 8)  return 1; // Drums
+      return 0;              // Wilted
+    }
+
+    _syncBloomLayer(gained) {
+      const nextLayer = this._computeLayerFromEnergy(this.state.bloomEnergy);
+      if (nextLayer !== this.state.bloomLayer) {
+        const up = nextLayer > this.state.bloomLayer;
+        this.state.bloomLayer = nextLayer;
+        this.audio.setBloomLayer(nextLayer);
+        this._updateStemPills();
+        if (up) {
+          this.renderer.showLayerBanner(nextLayer, true);
+        } else if (!gained) {
+          this.renderer.showLayerBanner(nextLayer + 1, false);
+        }
+      }
+    }
+
+    _updateStemPills() {
+      const layer = this.state.bloomLayer;
+      this.dom.stemPills.forEach(pill => {
+        const req = Number(pill.dataset.layer);
+        pill.classList.toggle('active', layer >= req);
+      });
+    }
+
+    _getAccuracy() {
+      const j = this.state.judgments;
+      const total = j.PERFECT + j.GREAT + j.GOOD + j.MISS;
+      if (total === 0) return 100;
+      const weighted = j.PERFECT * 1.0 + j.GREAT * 0.75 + j.GOOD * 0.45;
+      return (weighted / total) * 100;
+    }
+
+    _getRank(acc) {
+      if (acc >= 95) return 'S';
+      if (acc >= 85) return 'A';
+      if (acc >= 72) return 'B';
+      return 'C';
+    }
+
+    _updateHud() {
+      this.dom.hudScore.textContent = String(this.state.score).padStart(6, '0');
+      this.dom.hudAcc.textContent = `${this._getAccuracy().toFixed(1)}%`;
+    }
+
+    saveGardenPng() {
+      const srcCanvas = this.renderer.canvas;
+      const out = document.createElement('canvas');
+      out.width = srcCanvas.width;
+      out.height = srcCanvas.height;
+      const ctx = out.getContext('2d');
+      ctx.drawImage(srcCanvas, 0, 0);
+
+      // Minimal bottom-right watermark
+      const meta = this.state.lastResultMeta || {
+        title: this.state.track.title,
+        rank: 'S',
+        acc: '100.0%'
+      };
+      const dpr = this.renderer.dpr || 1;
+      const padX = Math.round(24 * dpr);
+      const padY = Math.round(20 * dpr);
+      const text = `ECHO BLOOM · ${meta.title} · Rank ${meta.rank} · ${meta.acc}`;
+
+      ctx.save();
+      ctx.font = `600 ${Math.round(13 * dpr)}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+      ctx.shadowBlur = 8 * dpr;
+      ctx.fillStyle = 'rgba(232, 244, 255, 0.82)';
+      ctx.fillText(text, out.width - padX, out.height - padY);
+      ctx.restore();
+
+      try {
+        const url = out.toDataURL('image/png');
+        const link = document.createElement('a');
+        const slug = this.state.track.id.replace(/[^a-z0-9-]/gi, '');
+        link.download = `echo-bloom-${slug}.png`;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } catch (e) {}
+    }
+
+    _finishTrack() {
+      this.state.mode = 'RESULTS';
+      this.audio.stop();
+
+      const acc = this._getAccuracy();
+      const rank = this._getRank(acc);
+      const isNewBest = Storage.saveBest(this.state.track.id, this.state.difficulty.id, {
+        score: this.state.score,
+        accuracy: Number(acc.toFixed(1)),
+        rank,
+        maxCombo: this.state.maxCombo
+      });
+
+      const headlines = {
+        S: 'Radiant Full Bloom',
+        A: 'Lush Nocturnal Harmony',
+        B: 'Garden in Blossom',
+        C: 'Seeds of Melody'
+      };
+
+      this.state.lastResultMeta = {
+        title: this.state.track.title,
+        rank,
+        acc: `${acc.toFixed(1)}%`
+      };
+
+      // Timing diagnostics & one-click 5ms-step offset recommendation
+      const errs = this.state.hitErrorsMs;
+      let avgMs = 0;
+      let earlyCount = 0;
+      let lateCount = 0;
+      if (errs.length > 0) {
+        let sum = 0;
+        for (let i = 0; i < errs.length; i++) {
+          sum += errs[i];
+          if (errs[i] < -10) earlyCount++;
+          else if (errs[i] > 10) lateCount++;
+        }
+        avgMs = Math.round(sum / errs.length);
+      }
+
+      const dirLabel = Math.abs(avgMs) < 5 ? 'On Beat' : (avgMs > 0 ? 'Late' : 'Early');
+      this.dom.resAvgTiming.textContent = errs.length > 0
+        ? `${avgMs > 0 ? '+' : ''}${avgMs} ms (${dirLabel})`
+        : '--';
+      this.dom.resEarlyLate.textContent = `Early ${earlyCount} • Late ${lateCount}`;
+
+      const stepDelta = Math.round(avgMs / 5) * 5;
+      if (errs.length >= 6 && Math.abs(avgMs) >= 10 && stepDelta !== 0) {
+        this.state.suggestedOffsetDelta = stepDelta;
+        this.dom.applyOffsetBtn.textContent = `Apply ${stepDelta > 0 ? '+' : ''}${stepDelta}ms Offset`;
+        this.dom.applyOffsetBtn.disabled = false;
+        this.dom.applyOffsetBtn.style.display = 'inline-block';
+      } else {
+        this.state.suggestedOffsetDelta = 0;
+        this.dom.applyOffsetBtn.style.display = 'none';
+      }
+
+      this.dom.resTrackMeta.textContent = `${this.state.track.title} • ${this.state.difficulty.label}`;
+      this.dom.resHeadline.textContent = headlines[rank];
+      this.dom.resNewBest.style.display = isNewBest ? 'inline-block' : 'none';
+      this.dom.resRankOrb.textContent = rank;
+      this.dom.resRankOrb.className = `rank-orb rank-${rank}`;
+      this.dom.resScore.textContent = this.state.score.toLocaleString();
+      this.dom.resAcc.textContent = `${acc.toFixed(1)}%`;
+      this.dom.resCombo.textContent = String(this.state.maxCombo);
+      this.dom.resBlooms.textContent = String(this.state.blooms);
+      this.dom.resPerfect.textContent = String(this.state.judgments.PERFECT);
+      this.dom.resGreat.textContent = String(this.state.judgments.GREAT);
+      this.dom.resGood.textContent = String(this.state.judgments.GOOD);
+      this.dom.resMiss.textContent = String(this.state.judgments.MISS);
+
+      this.dom.hud.classList.remove('visible');
+      this.dom.pauseBtn.style.display = 'none';
+      this.dom.backToResultsBtn.style.display = 'none';
+      this.dom.resultsOverlay.classList.remove('hidden');
+    }
+
+    _loop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameTime) / 1000));
+      this.lastFrameTime = now;
+
+      this.state.audioBands = this.audio.getAudioBands();
+
+      if (this.state.mode === 'RESUMING') {
+        const remMs = this.state.resumeEndTime - now;
+        if (remMs <= 0) {
+          if (!this.isResumingAudio) {
+            this.isResumingAudio = true;
+            this.dom.countdownOverlay.classList.remove('visible');
+            this.audio.resume().then(() => {
+              if (this.state.mode === 'RESUMING') {
+                this.state.mode = 'PLAYING';
+              }
+              this.isResumingAudio = false;
+            }).catch(() => {
+              this.isResumingAudio = false;
+            });
+          }
+        } else {
+          const stepNum = Math.min(3, Math.max(1, Math.ceil(remMs / 400)));
+          const label = String(stepNum);
+          if (label !== this.state.lastResumeLabel) {
+            this.state.lastResumeLabel = label;
+            this.dom.countdownText.textContent = label;
+            this.dom.countdownSub.textContent = 'RESUMING GARDEN';
+            this.dom.countdownText.style.transform = 'scale(1.18)';
+            setTimeout(() => { this.dom.countdownText.style.transform = 'scale(1)'; }, 80);
+          }
+        }
+      }
+
+      if (this.state.mode === 'COUNTDOWN' || this.state.mode === 'PLAYING' || this.state.mode === 'FINISHING') {
+        this.audio.updateScheduler();
+        const songTime = this.audio.getSongTime();
+        this.state.songTime = songTime;
+
+        if (this.state.mode === 'COUNTDOWN') {
+          const beatDur = 60 / this.state.track.bpm;
+          if (songTime >= 0) {
+            this.state.mode = 'PLAYING';
+            this.dom.countdownOverlay.classList.remove('visible');
+          } else {
+            const beatsLeft = Math.ceil(-songTime / beatDur);
+            const label = beatsLeft >= 4 ? '4' : beatsLeft === 3 ? '3' : beatsLeft === 2 ? '2' : '1';
+            if (label !== this.state.lastCountdownLabel) {
+              this.state.lastCountdownLabel = label;
+              this.dom.countdownText.textContent = label;
+              this.dom.countdownSub.textContent = label === '1' ? 'BLOOM ON NEXT BEAT' : 'COUNT THE PULSE';
+              this.dom.countdownText.style.transform = 'scale(1.18)';
+              setTimeout(() => { this.dom.countdownText.style.transform = 'scale(1)'; }, 85);
+            }
+          }
+        }
+
+        if (this.state.mode === 'PLAYING') {
+          const duration = getTrackDuration(this.state.track);
+          const pct = Math.max(0, Math.min(100, (songTime / duration) * 100));
+          this.dom.progressFill.style.width = `${pct}%`;
+
+          const currentBar = Math.max(0, Math.floor(songTime / (4 * (60 / this.state.track.bpm))));
+          this.state.currentBar = currentBar;
+          const sec = getTrackSection(this.state.track, currentBar);
+          if (this.dom.hudSectionBadge.textContent !== sec.name) {
+            this.dom.hudSectionBadge.textContent = sec.name;
+          }
+
+          // Trigger full-garden bloom surge when Solstice Ascent modulates to C Minor (Climax bar 8 = global bar 20)
+          if (this.state.track.id === 'solstice-ascent' && sec.name === 'CLIMAX' && currentBar >= sec.startBar + 8 && !this.state.modulationTriggered) {
+            this.state.modulationTriggered = true;
+            this.renderer.triggerBloomWave('#ffd166');
+          }
+
+          const missThreshold = this.state.difficulty.missAfter;
+          for (let i = 0; i < this.state.notes.length; i++) {
+            const n = this.state.notes[i];
+            if (n.hit || n.missed) continue;
+            if (songTime - n.time > missThreshold) {
+              this._registerMiss(n);
+            } else if (n.time > songTime) {
+              break;
+            }
+          }
+
+          // Enter 2.4s unobstructed garden reveal after final bar finishes
+          if (songTime >= duration + 0.15) {
+            this.state.mode = 'FINISHING';
+            this.dom.hud.classList.remove('visible');
+            this.dom.pauseBtn.style.display = 'none';
+          }
+        }
+
+        if (this.state.mode === 'FINISHING') {
+          const duration = getTrackDuration(this.state.track);
+          if (songTime >= duration + 2.55) {
+            this._finishTrack();
+          }
+        }
+      }
+
+      this.renderer.render(dt, this.state);
+      requestAnimationFrame((t) => this._loop(t));
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    new EchoBloomGame();
+  });
+})();
+</script>
+</body>
+</html>
